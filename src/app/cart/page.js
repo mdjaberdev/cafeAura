@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
 import {
   selectCartItems,
@@ -25,7 +26,6 @@ import {
   Minus,
   ArrowRight,
   Coffee,
-  Check,
   ShieldCheck,
   Truck,
   RotateCcw,
@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 
 export default function CartPage() {
+  const router = useRouter();
   const dispatch = useDispatch();
   const items = useSelector(selectCartItems);
   const totalItems = useSelector(selectCartTotalItems);
@@ -44,8 +45,6 @@ export default function CartPage() {
   const [promoCode, setPromoCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [promoMessage, setPromoMessage] = useState("");
-  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
-  const [completedOrderTable, setCompletedOrderTable] = useState("");
 
   useEffect(() => {
     setMounted(true);
@@ -63,17 +62,14 @@ export default function CartPage() {
       setDiscountPercent(10);
       setPromoMessage("Coupon AURA10 applied: 10% discount added!");
     } else {
+      setDiscountPercent(0);
       setPromoMessage("Invalid promo code. Try 'AURA10'");
     }
   };
 
   const handleCheckout = () => {
-    setCompletedOrderTable(tableNumber);
-    setIsCheckoutSuccess(true);
-    dispatch(clearCart());
-    if (tableNumber) {
-      dispatch(setTableNumber(""));
-    }
+    const promoQuery = discountPercent > 0 ? "?promo=AURA10" : "";
+    router.push(`/checkout${promoQuery}`);
   };
 
   // Safe SSR hydration placeholder
@@ -140,38 +136,7 @@ export default function CartPage() {
           )}
         </div>
 
-        {/* Order Success Modal State */}
-        {isCheckoutSuccess ? (
-          <div className="max-w-xl mx-auto py-16 px-6 text-center rounded-3xl bg-[#180E07] border border-[#3E2718] shadow-2xl my-8">
-            <div className="w-16 h-16 rounded-full bg-[#DE9E57]/20 border border-[#DE9E57] flex items-center justify-center mx-auto mb-5 text-[#DE9E57]">
-              <Check className="w-8 h-8 stroke-[2.5]" />
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-              {completedOrderTable ? "Table Order Preview" : "Order Received!"}
-            </h2>
-            <p className="text-sm text-[#C4B5A5] mt-3 leading-relaxed max-w-md mx-auto">
-              {completedOrderTable
-                ? `Your demo order for Table ${completedOrderTable} is confirmed in this browser only. It has not been sent to café staff.`
-                : "Thank you for savoring with Café Aura. Your small-batch roast will be prepared, hand-packed, and dispatched fresh to your doorstep."}
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                type="button"
-                onClick={() => setIsCheckoutSuccess(false)}
-                className="px-6 py-3 rounded-full bg-[#DE9E57] hover:bg-[#EBB36F] text-[#120B06] font-semibold text-xs sm:text-sm transition-all"
-              >
-                Back to Shopping
-              </button>
-              <Link
-                href="/coffee"
-                className="px-6 py-3 rounded-full border border-[#3E2718] hover:border-[#DE9E57] text-[#DE9E57] font-semibold text-xs sm:text-sm transition-all inline-flex items-center justify-center gap-1.5"
-              >
-                <span>Explore Roasts</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           /* Empty Cart State */
           <div className="py-16 sm:py-24 text-center rounded-3xl bg-[#160D07]/60 border border-dashed border-[#2F1E13] px-6 my-4">
             <div className="w-20 h-20 rounded-full bg-[#20130A] border border-[#382315] flex items-center justify-center mx-auto mb-5 text-[#8A7868]">
