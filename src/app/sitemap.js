@@ -5,7 +5,7 @@ import { siteConfig } from "@/constants/site";
  * @returns {import('next').MetadataRoute.Sitemap}
  */
 export default function sitemap() {
-  const routes = ["", "/about"].map((route) => ({
+  const routes = ["", "/story", "/about", "/coffee", "/contact"].map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: new Date().toISOString(),
     changeFrequency: "weekly",

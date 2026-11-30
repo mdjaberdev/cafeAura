@@ -34,7 +34,6 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Coffee", href: "/coffee" },
   { label: "Story", href: "/story" },
-  { label: "Journey", href: "/journey" },
   { label: "Contact", href: "/contact" },
 ];
 

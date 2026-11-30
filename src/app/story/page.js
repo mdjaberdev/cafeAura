@@ -2,9 +2,9 @@ import StoryContent from "@/components/story/StoryContent";
 
 
 export const metadata = {
-  title: "Our Story & Heritage Since 1954 | Café Aura",
+  title: "Our Story, Heritage & Coffee Journey | Café Aura",
   description:
-    "Discover the 70-year legacy of Café Aura—from our first small-batch drum roaster in 1954 to direct-trade partnerships in Colombia, Ethiopia, and Guatemala.",
+    "Discover the Café Aura story from 1954 to today, plus our coffee journey through selective harvesting, direct-trade origins, precision roasting, and your morning ritual.",
 };
 
 export default function StoryPage() {
