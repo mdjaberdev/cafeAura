@@ -20,6 +20,13 @@ You can start editing the page by modifying `app/page.js`. The page auto-updates
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## In-cafe table ordering (demo)
+
+Open the menu with a table number in the URL, for example `/coffee?table=3`, or enter the
+table number in the cart. The cart keeps the table assignment and removes shipping for
+dine-in orders. The current checkout is a front-end demo only; it does not save orders
+or notify café staff until an order backend is connected.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

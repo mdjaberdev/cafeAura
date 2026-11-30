@@ -2,6 +2,14 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   items: [],
+  tableNumber: "",
+};
+
+const normalizeTableNumber = (value) => {
+  const tableNumber = String(value ?? "").trim();
+  return /^\d{1,3}$/.test(tableNumber) && Number(tableNumber) > 0
+    ? String(Number(tableNumber))
+    : "";
 };
 
 const getItemKey = (item) => {
@@ -141,6 +149,14 @@ export const cartSlice = createSlice({
       state.items = [];
     },
 
+    setTableNumber: (state, action) => {
+      state.tableNumber = normalizeTableNumber(action.payload);
+    },
+
+    initializeTableNumber: (state, action) => {
+      state.tableNumber = normalizeTableNumber(action.payload);
+    },
+
     /**
      * Initialize/Rehydrate cart from storage
      */
@@ -163,11 +179,14 @@ export const {
   decreaseQuantity,
   updateQuantity,
   clearCart,
+  setTableNumber,
+  initializeTableNumber,
   initializeCart,
 } = cartSlice.actions;
 
 // Selectors
 export const selectCartItems = (state) => state.cart.items;
+export const selectCartTableNumber = (state) => state.cart.tableNumber;
 
 export const selectCartTotalItems = (state) =>
   state.cart.items.reduce((total, item) => total + (item.quantity || 0), 0);
