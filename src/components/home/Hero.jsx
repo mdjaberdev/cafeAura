@@ -7,50 +7,15 @@ import { Fraunces, Instrument_Sans } from "next/font/google";
 import { Star, Heart, X, ShoppingBag, Check } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { addToCart } from "@/redux/features/cart/cartSlice";
-import { ProductCard } from "@/components/ProductCard";
 import { motion } from "framer-motion";
 
 const display = Fraunces({ subsets: ["latin"], display: "swap" });
 const body = Instrument_Sans({ subsets: ["latin"], display: "swap" });
 
-const FAVORITES_KEY = "hero:favorites:v2";
 const TOAST_MS = 2500;
 
 const unsplash = (id, w = 600, h = 600) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${h}&q=80`;
-
-const DEFAULT_PRODUCTS = [
-  {
-    id: "brazilian-cerrado",
-    name: "Brazilian Cerrado",
-    priceCents: 1600,
-    rating: 4.9,
-    image: unsplash("photo-1559056199-641a0ac8b55e", 128, 128),
-    roast: "Medium-dark roast",
-    origin: "Cerrado Mineiro, Brazil",
-    notes: "Toasted hazelnut, cocoa nibs and sweet caramel.",
-  },
-  {
-    id: "latte-supreme",
-    name: "Latte Supreme",
-    priceCents: 1900,
-    rating: 4.9,
-    image: unsplash("photo-1570968915860-54d5c301fa9f", 128, 128),
-    roast: "Smooth espresso roast",
-    origin: "Antioquia, Colombia",
-    notes: "Silky micro-foam over double-origin dark chocolate.",
-  },
-  {
-    id: "cappuccino-artisan",
-    name: "Cappuccino",
-    priceCents: 1200,
-    rating: 4.9,
-    image: unsplash("photo-1534778101976-62847782c213", 128, 128),
-    roast: "Velvet blend",
-    origin: "Sidama, Ethiopia",
-    notes: "Thick crema with stone fruit and raw cane sugar.",
-  },
-];
 
 const DEFAULT_AVATARS = [
   { id: 1, src: unsplash("photo-1534528741775-53994a69daeb", 72, 72) },
@@ -308,56 +273,21 @@ const ProductDialog = memo(function ProductDialog({ product, onClose, onAdd }) {
 /* -------------------------------------------------------------------------- */
 
 export const Hero = ({
-  products = DEFAULT_PRODUCTS,
   avatars = DEFAULT_AVATARS,
   customerCountLabel = "1,000+",
   onAddToCart,
 }) => {
   const dispatch = useDispatch();
-  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState("");
 
   const triggerRef = useRef(null);
   const timerRef = useRef(null);
 
-  // Hydrate & sync favorites across tabs without extra hydration state triggers
   useEffect(() => {
-    const readStorage = () => {
-      try {
-        const raw = window.localStorage.getItem(FAVORITES_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        // Support both legacy object format and new array format
-        const ids = Array.isArray(parsed)
-          ? parsed
-          : Object.keys(parsed).filter((k) => parsed[k]);
-        setFavoriteIds(new Set(ids));
-      } catch {}
-    };
-
-    readStorage();
-    const onStorage = (e) => {
-      if (e.key === FAVORITES_KEY) readStorage();
-    };
-    window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener("storage", onStorage);
       clearTimeout(timerRef.current);
     };
-  }, []);
-
-  const toggleFavorite = useCallback((id) => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-
-      try {
-        window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
-      } catch {}
-      return next;
-    });
   }, []);
 
   const openDetails = useCallback((product, trigger) => {
@@ -489,7 +419,7 @@ export const Hero = ({
             <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-3xl border border-[#EAD7B9]/20 p-2.5 shadow-2xl shadow-black/80">
               <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-2xl">
                 <Image
-                  src={"/bannerimage.png"}
+                  src={HERO_IMAGE}
                   alt="Espresso in a ceramic cup with a golden crema"
                   fill
                   priority
@@ -506,30 +436,6 @@ export const Hero = ({
           </motion.div>
         </div>
 
-        {/* Menu board with scroll reveal */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
-          className="mt-16 rounded-3xl border border-[#EAD7B9]/15 bg-[#2A1A11]/70 px-5 py-6 sm:px-8 lg:mt-24 shadow-2xl backdrop-blur-sm"
-        >
-          <h2 className={`${display.className} text-2xl text-[#F6EEE2]`}>
-            Today&apos;s favorites
-          </h2>
-          <ul className="mt-2 grid divide-y divide-[#EAD7B9]/10 lg:grid-cols-3 lg:gap-x-10 lg:divide-y-0">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                variant="row"
-                isFavorite={favoriteIds.has(product.id)}
-                onToggleFavorite={toggleFavorite}
-                onAddToCart={(p) => handleAdd(p)}
-              />
-            ))}
-          </ul>
-        </motion.div>
       </div>
 
       <ProductDialog
