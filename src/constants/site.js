@@ -10,9 +10,9 @@ export const siteConfig = {
   navLinks: [
     { label: "Home", href: "/" },
     { label: "Coffee", href: "/coffee" },
-    { label: "Story", href: "/#about" },
-    { label: "Journey", href: "/#journey" },
-    { label: "Contact", href: "/#contact" },
+    { label: "Story", href: "/about" },
+    { label: "Journey", href: "/journey" },
+    { label: "Contact", href: "/contact" },
   ],
   links: {
     instagram: "https://instagram.com",
