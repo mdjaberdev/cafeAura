@@ -13,6 +13,8 @@ import {
   selectCartItems,
   selectCartTotalItems,
   selectCartSubtotal,
+  selectCartTableNumber,
+  setTableNumber,
 } from "@/redux/features/cart/cartSlice";
 import { coffeeProducts, categories } from "@/data/products";
 import { ProductCard } from "@/components/ProductCard";
@@ -160,6 +162,8 @@ function CatalogContent() {
   const cart = useSelector(selectCartItems);
   const cartItemCount = useSelector(selectCartTotalItems);
   const cartSubtotal = useSelector(selectCartSubtotal);
+  const tableNumber = useSelector(selectCartTableNumber);
+  const tableNumberFromUrl = searchParams.get("table");
 
   // Read URL search param on load or change
   useEffect(() => {
@@ -168,6 +172,12 @@ function CatalogContent() {
       setSearchQuery(urlQuery);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (tableNumberFromUrl) {
+      dispatch(setTableNumber(tableNumberFromUrl));
+    }
+  }, [dispatch, tableNumberFromUrl]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -326,6 +336,12 @@ function CatalogContent() {
             {/* Quick Guarantees Pill Bar */}
             <FadeIn direction="up" delay={0.32} duration={0.65}>
               <div className="mt-6 flex flex-wrap gap-4 text-xs text-[#A89A8D]">
+                {tableNumber && (
+                  <div className="flex items-center gap-1.5 text-[#DE9E57]">
+                    <Coffee className="w-4 h-4" />
+                    <span>Ordering for Table {tableNumber}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-[#DE9E57]" />
                   <span>Roast-to-Order Freshness</span>

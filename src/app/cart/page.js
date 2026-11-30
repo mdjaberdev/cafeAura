@@ -8,10 +8,12 @@ import {
   selectCartItems,
   selectCartTotalItems,
   selectCartSubtotal,
+  selectCartTableNumber,
   increaseQuantity,
   decreaseQuantity,
   removeFromCart,
   clearCart,
+  setTableNumber,
 } from "@/redux/features/cart/cartSlice";
 import { Container } from "@/components/ui/Container";
 import { ProductCard } from "@/components/ProductCard";
@@ -28,6 +30,7 @@ import {
   Truck,
   RotateCcw,
   Sparkles,
+  MapPin,
 } from "lucide-react";
 
 export default function CartPage() {
@@ -35,12 +38,14 @@ export default function CartPage() {
   const items = useSelector(selectCartItems);
   const totalItems = useSelector(selectCartTotalItems);
   const subtotal = useSelector(selectCartSubtotal);
+  const tableNumber = useSelector(selectCartTableNumber);
 
   const [mounted, setMounted] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [promoMessage, setPromoMessage] = useState("");
   const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
+  const [completedOrderTable, setCompletedOrderTable] = useState("");
 
   useEffect(() => {
     setMounted(true);
@@ -48,7 +53,8 @@ export default function CartPage() {
 
   const freeShippingThreshold = 40;
   const discountAmount = (subtotal * discountPercent) / 100;
-  const shippingCost = subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : 5.0;
+  const shippingCost =
+    tableNumber || subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : 5.0;
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
   const handleApplyPromo = (e) => {
@@ -62,8 +68,12 @@ export default function CartPage() {
   };
 
   const handleCheckout = () => {
+    setCompletedOrderTable(tableNumber);
     setIsCheckoutSuccess(true);
     dispatch(clearCart());
+    if (tableNumber) {
+      dispatch(setTableNumber(""));
+    }
   };
 
   // Safe SSR hydration placeholder
@@ -137,11 +147,12 @@ export default function CartPage() {
               <Check className="w-8 h-8 stroke-[2.5]" />
             </div>
             <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-              Order Received!
+              {completedOrderTable ? "Table Order Preview" : "Order Received!"}
             </h2>
             <p className="text-sm text-[#C4B5A5] mt-3 leading-relaxed max-w-md mx-auto">
-              Thank you for savoring with Café Aura. Your small-batch roast will be prepared,
-              hand-packed, and dispatched fresh to your doorstep.
+              {completedOrderTable
+                ? `Your demo order for Table ${completedOrderTable} is confirmed in this browser only. It has not been sent to café staff.`
+                : "Thank you for savoring with Café Aura. Your small-batch roast will be prepared, hand-packed, and dispatched fresh to your doorstep."}
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <button
@@ -220,37 +231,39 @@ export default function CartPage() {
             {/* Left Column: Cart Items List */}
             <div className="lg:col-span-8 space-y-4">
               {/* Free Shipping Progress Indicator */}
-              <div className="p-4 rounded-2xl bg-[#1C120A] border border-[#2D1D12]">
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-[#C4B5A5] flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-[#DE9E57]" />
-                    {subtotal >= freeShippingThreshold ? (
-                      <span className="text-[#8E9A74] font-medium">
-                        🎉 You&apos;ve qualified for Free Standard Shipping!
-                      </span>
-                    ) : (
-                      <span>
-                        Add{" "}
-                        <strong className="text-[#DE9E57] font-mono">
-                          ${(freeShippingThreshold - subtotal).toFixed(2)}
-                        </strong>{" "}
-                        more to unlock Free Shipping
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs font-mono font-semibold text-[#DE9E57]">
-                    {Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100))}%
-                  </span>
+              {!tableNumber && (
+                <div className="p-4 rounded-2xl bg-[#1C120A] border border-[#2D1D12]">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="text-[#C4B5A5] flex items-center gap-1.5">
+                      <Truck className="w-4 h-4 text-[#DE9E57]" />
+                      {subtotal >= freeShippingThreshold ? (
+                        <span className="text-[#8E9A74] font-medium">
+                          🎉 You&apos;ve qualified for Free Standard Shipping!
+                        </span>
+                      ) : (
+                        <span>
+                          Add{" "}
+                          <strong className="text-[#DE9E57] font-mono">
+                            ${(freeShippingThreshold - subtotal).toFixed(2)}
+                          </strong>{" "}
+                          more to unlock Free Shipping
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-xs font-mono font-semibold text-[#DE9E57]">
+                      {Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100))}%
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[#2B1B10] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#DE9E57] rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, (subtotal / freeShippingThreshold) * 100)}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-1.5 bg-[#2B1B10] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#DE9E57] rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, (subtotal / freeShippingThreshold) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Items Card List */}
               <div className="space-y-3">
@@ -355,7 +368,11 @@ export default function CartPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
                 <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#160D07] border border-[#24160D] text-xs text-[#A89A8D]">
                   <Truck className="w-4 h-4 text-[#DE9E57] shrink-0" />
-                  <span>Freshly roasted and shipped in recyclable valve pouches</span>
+                  <span>
+                    {tableNumber
+                      ? "Prepared fresh for your table"
+                      : "Freshly roasted and shipped in recyclable valve pouches"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#160D07] border border-[#24160D] text-xs text-[#A89A8D]">
                   <ShieldCheck className="w-4 h-4 text-[#DE9E57] shrink-0" />
@@ -374,6 +391,34 @@ export default function CartPage() {
                 <h2 className="text-lg font-serif font-semibold text-white border-b border-[#2A1B11] pb-3">
                   Order Summary
                 </h2>
+
+                <div className="p-4 rounded-xl bg-[#120B06] border border-[#302014] space-y-2">
+                  <label
+                    htmlFor="table-number"
+                    className="flex items-center gap-2 text-xs font-semibold text-[#C4B5A5]"
+                  >
+                    <MapPin className="w-4 h-4 text-[#DE9E57]" />
+                    Dine-in table number
+                  </label>
+                  <input
+                    id="table-number"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={3}
+                    placeholder="Enter your table number"
+                    value={tableNumber}
+                    onChange={(event) =>
+                      dispatch(setTableNumber(event.target.value))
+                    }
+                    className="w-full bg-[#180E07] border border-[#302014] rounded-lg px-3 py-2 text-sm text-[#F5EBE1] placeholder-[#7A6A5E] focus:outline-none focus:border-[#DE9E57]"
+                  />
+                  <p className="text-[11px] text-[#8A7868]">
+                    {tableNumber
+                      ? `This order is linked to Table ${tableNumber}.`
+                      : "Enter your table number to place an in-café order."}
+                  </p>
+                </div>
 
                 {/* Promo Code Form */}
                 <form onSubmit={handleApplyPromo} className="space-y-1.5">
@@ -410,7 +455,7 @@ export default function CartPage() {
                 <div className="space-y-2.5 text-xs border-y border-[#2A1B11] py-4">
                   <div className="flex justify-between text-[#8A7868]">
                     <span>Total Items</span>
-                    <span className="font-mono text-white">{totalItems} bag{totalItems > 1 ? "s" : ""}</span>
+                    <span className="font-mono text-white">{totalItems} item{totalItems > 1 ? "s" : ""}</span>
                   </div>
 
                   <div className="flex justify-between text-[#8A7868]">
@@ -426,9 +471,11 @@ export default function CartPage() {
                   )}
 
                   <div className="flex justify-between text-[#8A7868]">
-                    <span>Estimated Shipping</span>
+                    <span>{tableNumber ? "Dine-in service" : "Estimated Shipping"}</span>
                     <span className="font-mono text-white">
-                      {shippingCost === 0 ? (
+                      {tableNumber ? (
+                        <span className="text-[#8E9A74] font-semibold">At your table</span>
+                      ) : shippingCost === 0 ? (
                         <span className="text-[#8E9A74] font-semibold">FREE</span>
                       ) : (
                         `$${shippingCost.toFixed(2)}`
@@ -437,7 +484,7 @@ export default function CartPage() {
                   </div>
 
                   <div className="flex justify-between text-base font-bold text-white pt-3 border-t border-[#2A1B11]">
-                    <span>Grand Total</span>
+                    <span>{tableNumber ? "Order Total" : "Grand Total"}</span>
                     <span className="font-mono text-[#DE9E57] text-lg">
                       ${grandTotal.toFixed(2)}
                     </span>
@@ -450,7 +497,7 @@ export default function CartPage() {
                   onClick={handleCheckout}
                   className="w-full py-3.5 rounded-full bg-[#DE9E57] hover:bg-[#EBB36F] text-[#120B06] font-semibold text-sm transition-all duration-200 active:scale-98 shadow-xl shadow-[#DE9E57]/15 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Proceed to Checkout</span>
+                  <span>{tableNumber ? "Place Table Order" : "Proceed to Checkout"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 

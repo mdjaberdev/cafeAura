@@ -3,10 +3,14 @@
 import React, { useEffect, useRef } from "react";
 import { Provider } from "react-redux";
 import { store } from "./store";
-import { initializeCart } from "./features/cart/cartSlice";
+import {
+  initializeCart,
+  initializeTableNumber,
+} from "./features/cart/cartSlice";
 import { initializeWishlist } from "./features/wishlist/wishlistSlice";
 
 const CART_STORAGE_KEY = "cafeaura_cart_v1";
+const TABLE_STORAGE_KEY = "cafeaura_table_v1";
 const WISHLIST_STORAGE_KEY = "cafeaura_wishlist_v1";
 
 export default function ReduxProvider({ children }) {
@@ -24,6 +28,15 @@ export default function ReduxProvider({ children }) {
         if (Array.isArray(parsedCart) && parsedCart.length > 0) {
           store.dispatch(initializeCart(parsedCart));
         }
+      }
+      const storedTableNumber = window.localStorage.getItem(TABLE_STORAGE_KEY);
+      const tableNumberFromUrl = new URLSearchParams(
+        window.location.search
+      ).get("table");
+      if (tableNumberFromUrl || storedTableNumber) {
+        store.dispatch(
+          initializeTableNumber(tableNumberFromUrl || storedTableNumber)
+        );
       }
     } catch (err) {
       console.warn("Could not read cart from localStorage:", err);
@@ -51,6 +64,10 @@ export default function ReduxProvider({ children }) {
           CART_STORAGE_KEY,
           JSON.stringify(state.cart.items)
         );
+        window.localStorage.setItem(
+          TABLE_STORAGE_KEY,
+          state.cart.tableNumber
+        );
         // Persist wishlist
         window.localStorage.setItem(
           WISHLIST_STORAGE_KEY,
@@ -77,6 +94,8 @@ export default function ReduxProvider({ children }) {
             store.dispatch(initializeWishlist(parsed));
           }
         } catch {}
+      } else if (e.key === TABLE_STORAGE_KEY) {
+        store.dispatch(initializeTableNumber(e.newValue || ""));
       }
     };
     window.addEventListener("storage", handleStorageChange);
