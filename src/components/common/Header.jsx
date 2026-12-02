@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,6 +20,9 @@ import {
   Check,
   ArrowRight,
   Coffee,
+  LogOut,
+  ShieldCheck,
+  User,
 } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -28,6 +37,12 @@ import {
   popularSearches,
 } from "@/data/products";
 import { Container } from "@/components/ui/Container";
+import {
+  getAdminSessionSnapshot,
+  getUserSessionSnapshot,
+  logoutUser,
+  subscribeToAdminSession,
+} from "@/data/adminAuth";
 import { motion, AnimatePresence } from "framer-motion";
 
 const NAV_LINKS = [
@@ -73,9 +88,64 @@ export const Header = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [addedItemIds, setAddedItemIds] = useState({});
 
+  const rawAdminSession = useSyncExternalStore(
+    subscribeToAdminSession,
+    getAdminSessionSnapshot,
+    () => null,
+  );
+  const rawUserSession = useSyncExternalStore(
+    subscribeToAdminSession,
+    getUserSessionSnapshot,
+    () => null,
+  );
+
+  const adminSession = useMemo(() => {
+    if (!rawAdminSession) return null;
+    try {
+      const parsed = JSON.parse(rawAdminSession);
+      return parsed?.role === "admin" && parsed?.email ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [rawAdminSession]);
+
+  const userSession = useMemo(() => {
+    if (!rawUserSession) return null;
+    try {
+      const parsed = JSON.parse(rawUserSession);
+      return parsed?.email ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [rawUserSession]);
+
   // Redux Total Quantities
   const cartItemCount = useSelector(selectCartTotalItems);
   const wishlistCount = useSelector(selectWishlistTotalItems);
+  const adminProducts = useSelector((state) => state.admin.products);
+  const adminHydrated = useSelector((state) => state.admin.hydrated);
+  const availableCoffeeProducts = useMemo(
+    () =>
+      adminHydrated
+        ? adminProducts.filter((product) => product.inStock !== false)
+        : coffeeProducts,
+    [adminHydrated, adminProducts],
+  );
+  const availablePopularSearches = useMemo(
+    () =>
+      popularSearches.filter((term) => {
+        const catalogProduct = coffeeProducts.find(
+          (product) => product.name.toLowerCase() === term.toLowerCase(),
+        );
+        return (
+          !catalogProduct ||
+          availableCoffeeProducts.some(
+            (product) => product.id === catalogProduct.id,
+          )
+        );
+      }),
+    [availableCoffeeProducts],
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -101,7 +171,7 @@ export const Header = () => {
   const searchResults = useMemo(() => {
     const term = searchQuery.trim().toLowerCase();
     if (!term) return [];
-    return coffeeProducts.filter((product) => {
+    return availableCoffeeProducts.filter((product) => {
       const matchName = product.name.toLowerCase().includes(term);
       const matchOrigin = product.origin.toLowerCase().includes(term);
       const matchCategory = product.category.toLowerCase().includes(term);
@@ -119,7 +189,7 @@ export const Header = () => {
         matchDesc
       );
     });
-  }, [searchQuery]);
+  }, [availableCoffeeProducts, searchQuery]);
 
   // Execute Search Navigation
   const handleSearchSubmit = (e) => {
@@ -155,6 +225,8 @@ export const Header = () => {
     }, 1500);
   };
 
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <>
       <header
@@ -162,7 +234,7 @@ export const Header = () => {
           isScrolled
             ? "bg-[#140C07]/95 backdrop-blur-md shadow-lg shadow-black/20 border-b border-[#2B1B10]"
             : "bg-[#150D07] border-b border-white/[0.04]"
-        }`}
+          }`}
       >
         <Container className="flex h-20 items-center justify-between">
           {/* Brand Logo */}
@@ -193,11 +265,10 @@ export const Header = () => {
                 <div key={item.href} className="relative py-2">
                   <Link
                     href={item.href}
-                    className={`text-sm tracking-wide transition-colors duration-200 ${
-                      isActive
+                    className={`text-sm tracking-wide transition-colors duration-200 ${isActive
                         ? "text-white font-medium"
                         : "text-[#D6CBC1] hover:text-[#DE9E57]"
-                    }`}
+                      }`}
                   >
                     {item.label}
                   </Link>
@@ -223,11 +294,10 @@ export const Header = () => {
             >
               <motion.div whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.88 }}>
                 <Heart
-                  className={`w-5 h-5 transition-colors duration-200 ${
-                    mounted && wishlistCount > 0
+                  className={`w-5 h-5 transition-colors duration-200 ${mounted && wishlistCount > 0
                       ? "fill-[#DE9E57] text-[#DE9E57]"
                       : "stroke-[1.8]"
-                  }`}
+                    }`}
                 />
               </motion.div>
               {mounted && wishlistCount > 0 && (
@@ -274,19 +344,71 @@ export const Header = () => {
             </Link>
 
             {/* Auth Buttons */}
-            <Link
-              href="/login"
-              className="hidden sm:inline-block text-sm font-medium text-[#F5EBE1] hover:text-[#DE9E57] transition-colors ml-1"
-            >
-              Login
-            </Link>
+            {mounted && adminSession ? (
+              <div className="hidden sm:inline-flex items-center gap-2 ml-1">
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Admin
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logoutUser();
+                    if (pathname?.startsWith("/admin")) {
+                      router.push("/");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#D6CBC1] hover:text-red-300 border border-[#8A7868]/40 rounded-lg transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sign out
+                </button>
+              </div>
+            ) : mounted && userSession ? (
+              <div className="hidden sm:inline-flex items-center gap-2 ml-1">
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors max-w-36"
+                >
+                  <User className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {userSession.name || userSession.email}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logoutUser();
+                    if (pathname?.startsWith("/profile")) {
+                      router.push("/");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#D6CBC1] hover:text-red-300 border border-[#8A7868]/40 rounded-lg transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden sm:inline-block text-sm font-medium text-[#F5EBE1] hover:text-[#DE9E57] transition-colors ml-1"
+                >
+                  Login
+                </Link>
 
-            <Link
-              href="/signup"
-              className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 text-sm font-medium text-[#F5EBE1] border border-[#8A7868]/60 rounded-lg hover:border-[#DE9E57] hover:text-[#DE9E57] hover:bg-[#DE9E57]/5 transition-all duration-200 active:scale-95"
-            >
-              Sign up
-            </Link>
+                <Link
+                  href="/signup"
+                  className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 text-sm font-medium text-[#F5EBE1] border border-[#8A7868]/60 rounded-lg hover:border-[#DE9E57] hover:text-[#DE9E57] hover:bg-[#DE9E57]/5 transition-all duration-200 active:scale-95"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
 
             {/* Mobile Menu Hamburger */}
             <motion.button
@@ -327,11 +449,10 @@ export const Header = () => {
                       key={item.href}
                       href={item.href}
                       onClick={closeMobileMenu}
-                      className={`flex items-center justify-between text-base py-2 transition-colors ${
-                        isActive
+                      className={`flex items-center justify-between text-base py-2 transition-colors ${isActive
                           ? "text-[#DE9E57] font-medium"
                           : "text-[#D6CBC1] hover:text-[#DE9E57]"
-                      }`}
+                        }`}
                     >
                       <span>{item.label}</span>
                       {isActive && (
@@ -376,20 +497,70 @@ export const Header = () => {
                 </Link>
 
                 <div className="pt-4 border-t border-[#2B1B10] flex flex-col gap-3">
-                  <Link
-                    href="/login"
-                    onClick={closeMobileMenu}
-                    className="w-full py-2.5 text-center text-sm font-medium text-[#F5EBE1] hover:text-[#DE9E57] border border-[#2B1B10] rounded-lg transition-colors"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={closeMobileMenu}
-                    className="w-full py-2.5 text-center text-sm font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors"
-                  >
-                    Sign up
-                  </Link>
+                  {mounted && adminSession ? (
+                    <>
+                      <Link
+                        href="/admin"
+                        onClick={closeMobileMenu}
+                        className="w-full py-2.5 text-center text-sm font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors"
+                      >
+                        Admin Dashboard
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          logoutUser();
+                          closeMobileMenu();
+                          if (pathname?.startsWith("/admin")) {
+                            router.push("/");
+                          }
+                        }}
+                        className="w-full py-2.5 text-center text-sm font-medium text-[#F5EBE1] hover:text-red-300 border border-[#2B1B10] rounded-lg transition-colors"
+                      >
+                        Sign out ({adminSession.email})
+                      </button>
+                    </>
+                  ) : mounted && userSession ? (
+                    <>
+                      <Link
+                        href="/profile"
+                        onClick={closeMobileMenu}
+                        className="w-full py-2.5 text-center text-sm font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors"
+                      >
+                        My Profile ({userSession.name || userSession.email})
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          logoutUser();
+                          closeMobileMenu();
+                          if (pathname?.startsWith("/profile")) {
+                            router.push("/");
+                          }
+                        }}
+                        className="w-full py-2.5 text-center text-sm font-medium text-[#F5EBE1] hover:text-red-300 border border-[#2B1B10] rounded-lg transition-colors"
+                      >
+                        Sign out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        onClick={closeMobileMenu}
+                        className="w-full py-2.5 text-center text-sm font-medium text-[#F5EBE1] hover:text-[#DE9E57] border border-[#2B1B10] rounded-lg transition-colors"
+                      >
+                        Login
+                      </Link>
+                      <Link
+                        href="/signup"
+                        onClick={closeMobileMenu}
+                        className="w-full py-2.5 text-center text-sm font-semibold text-[#120B06] bg-[#DE9E57] hover:bg-[#EBB36F] rounded-lg transition-colors"
+                      >
+                        Sign up
+                      </Link>
+                    </>
+                  )}
                 </div>
               </nav>
             </motion.div>
@@ -472,7 +643,7 @@ export const Header = () => {
                         Popular Searches
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        {popularSearches.map((term) => (
+                        {availablePopularSearches.map((term) => (
                           <button
                             key={term}
                             type="button"
@@ -490,7 +661,7 @@ export const Header = () => {
                         Featured Specialty Roasts
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {coffeeProducts.slice(0, 4).map((coffee) => (
+                        {availableCoffeeProducts.slice(0, 4).map((coffee) => (
                           <div
                             key={coffee.id}
                             onClick={() => handleSelectProduct(coffee)}
@@ -600,11 +771,10 @@ export const Header = () => {
                                 type="button"
                                 onClick={(e) => handleQuickAddToCart(e, product)}
                                 aria-label={`Add ${product.name} to cart`}
-                                className={`p-2 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-95 flex items-center justify-center cursor-pointer ${
-                                  isAdded
+                                className={`p-2 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-95 flex items-center justify-center cursor-pointer ${isAdded
                                     ? "bg-[#8E9A74] text-[#120B06]"
                                     : "bg-[#2D1D12] text-[#DE9E57] hover:bg-[#DE9E57] hover:text-[#120B06] border border-[#3E2718]"
-                                }`}
+                                  }`}
                               >
                                 {isAdded ? (
                                   <Check className="w-4 h-4 stroke-[2.5]" />

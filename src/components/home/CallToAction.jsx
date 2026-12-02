@@ -6,6 +6,7 @@ import { Fraunces, Instrument_Sans } from "next/font/google";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/animations";
+import { useSiteContent } from "@/data/siteContentStorage";
 import { motion } from "framer-motion";
 
 const display = Fraunces({ subsets: ["latin"], display: "swap" });
@@ -18,6 +19,9 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D08A4A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0F0A]";
 
 export const CallToAction = () => {
+  const siteContent = useSiteContent();
+  const ctaContent = siteContent.callToAction;
+
   return (
     <section
       aria-labelledby="cta-heading"
@@ -63,21 +67,18 @@ export const CallToAction = () => {
             <div className="px-2 text-center lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#EAD7B9]/15 bg-[#2A1A11]/85 px-3.5 py-1.5 text-xs font-medium tracking-wide text-[#D08A4A]">
                 <Sparkles aria-hidden className="h-3.5 w-3.5" />
-                <span>Freshly Roasted Daily</span>
+                <span>{ctaContent.badge}</span>
               </div>
 
               <h2
                 id="cta-heading"
                 className={`${display.className} mt-5 text-balance text-4xl font-medium leading-[1.12] tracking-tight text-[#F6EEE2] sm:text-5xl`}
               >
-                Ready to experience the{" "}
-                <span className="italic font-normal text-[#D08A4A]">finest</span>{" "}
-                coffee?
+                {ctaContent.heading}
               </h2>
 
               <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-[#C9B697]">
-                Take the first step toward discovering your new favorite
-                brew—roasted in small batches and delivered at peak aroma.
+                {ctaContent.subtitle}
               </p>
 
               {/* Primary & Secondary Actions */}
@@ -87,7 +88,7 @@ export const CallToAction = () => {
                     href="/coffee"
                     className={`group inline-flex w-full items-center justify-center rounded-full bg-[#D08A4A] px-8 py-3.5 text-sm font-semibold tracking-wide text-[#1A0F0A] shadow-[0_14px_30px_-10px_rgba(208,138,74,0.45)] transition-all duration-200 hover:bg-[#DC995B] sm:w-auto ${focusRing}`}
                   >
-                    <span>Shop Now</span>
+                    <span>{ctaContent.primaryCtaLabel}</span>
                     <ArrowRight
                       aria-hidden
                       className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
@@ -97,10 +98,10 @@ export const CallToAction = () => {
 
                 <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
                   <Link
-                    href="/about"
+                    href="/story"
                     className={`inline-flex w-full items-center justify-center rounded-full border border-[#EAD7B9]/25 bg-transparent px-7 py-3.5 text-sm font-medium text-[#F6EEE2] transition-colors hover:border-[#D08A4A] hover:text-[#D08A4A] sm:w-auto ${focusRing}`}
                   >
-                    Explore Our Roastery
+                    {ctaContent.secondaryCtaLabel}
                   </Link>
                 </motion.div>
               </div>

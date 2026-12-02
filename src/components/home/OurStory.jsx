@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Fraunces, Instrument_Sans } from "next/font/google";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/animations";
+import { useSiteContent } from "@/data/siteContentStorage";
 import { motion } from "framer-motion";
 
 const display = Fraunces({ subsets: ["latin"], display: "swap" });
@@ -55,6 +56,8 @@ const coffeeVarieties = [
 export const OurStory = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const moreId = useId();
+  const siteContent = useSiteContent();
+  const storyContent = siteContent.ourStory;
 
   return (
     <section
@@ -97,29 +100,20 @@ export const OurStory = () => {
                 id="story-heading"
                 className={`${display.className} text-balance text-4xl font-medium leading-[1.08] tracking-tight text-[#F6EEE2] sm:text-5xl lg:text-6xl`}
               >
-                We started with a few friends, one roaster and a very good cup.
+                {storyContent.heading}
               </h2>
 
               <div className="mt-6 max-w-lg space-y-4 text-base leading-relaxed text-[#C9B697]">
-                <p>
-                  Café Aura began in 1954, when a group of coffee lovers set out
-                  to make exceptional coffee that people could enjoy, share and
-                  savor every day. We still do it the same way: small batches,
-                  patient roasting, and no shortcuts.
-                </p>
+                <p>{storyContent.paragraph1}</p>
 
                 <div
                   id={moreId}
                   hidden={!isExpanded}
                   className="space-y-4 border-t border-dotted border-[#EAD7B9]/25 pt-4"
                 >
-                  <p>
-                    We buy single-origin, high-altitude beans directly from
-                    fair-trade farms in Colombia, Ethiopia and Guatemala, then
-                    roast them in micro-batches on a drum roaster.
-                  </p>
+                  <p>{storyContent.expandedParagraph1}</p>
                   <p className="text-[#EAD7B9]">
-                    Every bean is 100% Arabica specialty grade and sorted by hand.
+                    {storyContent.expandedParagraph2}
                   </p>
                 </div>
 
@@ -140,11 +134,11 @@ export const OurStory = () => {
                     href="/coffee"
                     className={`inline-flex items-center rounded-full bg-[#D08A4A] px-7 py-3.5 text-sm font-semibold text-[#1A0F0A] transition-colors hover:bg-[#E0A062] ${focusRing}`}
                   >
-                    Shop our coffee
+                    {storyContent.ctaLabel}
                   </Link>
                 </motion.div>
                 <p className="max-w-[16rem] text-sm leading-snug text-[#B9A58B]">
-                  Taste the care behind every cup.
+                  {storyContent.ctaCaption}
                 </p>
               </div>
             </RevealOnScroll>

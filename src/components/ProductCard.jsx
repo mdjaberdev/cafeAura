@@ -150,6 +150,14 @@ export const ProductCard = memo(function ProductCard({
   }, [product, id, name, price, priceCents, image, description, notes, category, rating, reviews, badge, roast, roastLevel, origin]);
 
   const inWishlist = useSelector(selectIsInWishlist(data.id));
+  const isUnavailable = useSelector(
+    (state) =>
+      state.admin.hydrated &&
+      state.admin.products.some(
+        (adminProduct) =>
+          adminProduct.id === data.id && adminProduct.inStock === false,
+      ),
+  );
   const isWishlisted = typeof isFavoriteProp === "boolean" ? isFavoriteProp : inWishlist;
   const href = `/coffee/${data.id}`;
   const priceLabel = money.format(data.price);
@@ -187,6 +195,8 @@ export const ProductCard = memo(function ProductCard({
     },
     [dispatch, data.id]
   );
+
+  if (isUnavailable) return null;
 
   const Rating = () =>
     data.rating != null ? (

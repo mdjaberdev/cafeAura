@@ -6,6 +6,7 @@ import { Fraunces, Instrument_Sans } from "next/font/google";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/animations";
+import { useSiteContent } from "@/data/siteContentStorage";
 import { motion, AnimatePresence } from "framer-motion";
 
 /*
@@ -72,6 +73,8 @@ const focusRing =
 
 export const Testimonials = () => {
   const [active, setActive] = useState(0);
+  const siteContent = useSiteContent();
+  const testimonialsContent = siteContent.testimonials;
   const baseId = useId();
   const tabRefs = useRef([]);
   const count = testimonials.length;
@@ -121,11 +124,10 @@ export const Testimonials = () => {
                 id="reviews-heading"
                 className={`${display.className} text-balance text-4xl font-medium leading-tight tracking-tight text-[#F6EEE2] sm:text-5xl`}
               >
-                Our regulars say it better than we can.
+                {testimonialsContent.heading}
               </h2>
               <p className="mt-4 max-w-sm text-base leading-relaxed text-[#C9B697]">
-                Over 1,000 people stop by for their daily cup. Here are a few of
-                them.
+                {testimonialsContent.subtitle}
               </p>
 
               <div className="mt-8 flex items-center gap-3">

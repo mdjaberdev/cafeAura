@@ -3,11 +3,12 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "@/redux/features/cart/cartSlice";
 import { coffeeProducts } from "@/data/products";
 import { ProductCard } from "@/components/ProductCard";
 import { Container } from "@/components/ui/Container";
+import { useRouter } from "next/navigation";
 import {
   Star,
   ShoppingBag,
@@ -21,10 +22,19 @@ import {
 
 export default function ProductDetailClient({ product }) {
   const dispatch = useDispatch();
+  const router = useRouter();
+  const adminState = useSelector((state) => state.admin);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const isUnavailable =
+    adminState.hydrated &&
+    !adminState.products.some(
+      (adminProduct) =>
+        adminProduct.id === product.id && adminProduct.inStock !== false,
+    );
 
   const handleAddToCart = () => {
+    if (isUnavailable) return;
     dispatch(
       addToCart({
         id: product.id,
@@ -47,6 +57,28 @@ export default function ProductDetailClient({ product }) {
   const relatedProducts = coffeeProducts
     .filter((p) => p.id !== product.id)
     .slice(0, 3);
+
+  if (isUnavailable) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#120B06] px-4 text-center text-[#F5EBE1]">
+        <div>
+          <h1 className="font-serif text-3xl font-semibold">
+            This coffee is currently unavailable
+          </h1>
+          <p className="mt-3 text-sm text-[#B9A795]">
+            Please browse the menu for other Café Aura coffees.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.replace("/coffee")}
+            className="mt-6 rounded-xl bg-[#DE9E57] px-5 py-3 text-sm font-semibold text-[#1B110A] transition hover:bg-[#EBB36F]"
+          >
+            Return to the coffee menu
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#120B06] text-[#F5EBE1] py-10 sm:py-16">

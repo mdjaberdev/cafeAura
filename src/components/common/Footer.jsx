@@ -1,7 +1,11 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Container } from "@/components/ui/Container";
+import { useSiteContent } from "@/data/siteContentStorage";
 
 /**
  * Café Aura Stylized Coffee Cup Logo Icon
@@ -80,6 +84,13 @@ function YoutubeIcon({ className = "w-3.5 h-3.5" }) {
 }
 
 export const Footer = () => {
+  const pathname = usePathname();
+  const siteContent = useSiteContent();
+  const footerContent = siteContent.footer;
+  const phoneHref = `tel:${String(footerContent.phone || "").replace(/[^\d+]/g, "")}`;
+
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <footer id="contact" className="relative overflow-hidden bg-[#0D0704] text-[#C4B5A5]">
       {/* Background Coffee Grounds & Bean Photography Overlay */}
@@ -109,8 +120,7 @@ export const Footer = () => {
 
             {/* Tagline */}
             <p className="mt-3.5 text-xs sm:text-sm text-[#A89A8D] leading-relaxed max-w-sm font-normal">
-              Café Aura offers premium, expertly crafted coffee that delivers rich
-              flavors and an unforgettable experience in every cup.
+              {footerContent.tagline}
             </p>
 
             {/* Social Community Heading */}
@@ -265,22 +275,22 @@ export const Footer = () => {
               Get in Touch
             </h3>
             <div className="mt-4 space-y-2.5 text-xs sm:text-sm text-[#A89A8D]">
-              <p>1234 Coffee Lane, Suite 100</p>
-              <p>Seattle, United States</p>
+              <p>{footerContent.addressLine1}</p>
+              <p>{footerContent.addressLine2}</p>
               <p className="pt-1">
                 <a
-                  href="mailto:majidur.uiux@gmail.com"
+                  href={`mailto:${footerContent.email}`}
                   className="text-[#C4B5A5] hover:text-[#DE9E57] transition-colors"
                 >
-                  majidur.uiux@gmail.com
+                  {footerContent.email}
                 </a>
               </p>
               <p>
                 <a
-                  href="tel:+8801787123941"
+                  href={phoneHref}
                   className="text-[#C4B5A5] hover:text-[#DE9E57] transition-colors"
                 >
-                  +880 1787-123941
+                  {footerContent.phone}
                 </a>
               </p>
             </div>
@@ -290,7 +300,7 @@ export const Footer = () => {
         {/* Bottom Copyright Row */}
         <div className="pt-8 text-center">
           <p className="text-xs text-[#7A6A5E] tracking-wide">
-            &copy; 2026 Café Aura. All Rights Reserved.
+            {footerContent.copyright}
           </p>
         </div>
       </Container>

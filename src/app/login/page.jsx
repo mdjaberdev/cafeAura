@@ -5,20 +5,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { CoffeeLogoIcon } from "@/components/common/Header";
+import { loginAccount } from "@/data/adminAuth";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
     setIsSubmitting(true);
-    // Replace with your auth provider / API endpoint
-    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    const result = await loginAccount(email, password);
     setIsSubmitting(false);
-    router.push("/coffee");
+
+    if (!result.ok) {
+      setError(result.error || "Invalid email or password.");
+      return;
+    }
+
+    router.push(result.role === "admin" ? "/admin" : "/profile");
   };
 
   return (
@@ -53,7 +62,10 @@ export default function LoginPage() {
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                }}
                 placeholder="eleanor@cafeaura.com"
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#120B06] border border-[#352316] text-[#F5EBE1] placeholder-[#6F5E50] text-sm focus:outline-none focus:border-[#DE9E57]"
               />
@@ -72,11 +84,23 @@ export default function LoginPage() {
                 required
                 autoComplete="current-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
                 placeholder="••••••••"
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#120B06] border border-[#352316] text-[#F5EBE1] placeholder-[#6F5E50] text-sm focus:outline-none focus:border-[#DE9E57]"
               />
             </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              >
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"

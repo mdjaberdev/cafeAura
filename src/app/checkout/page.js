@@ -1,11 +1,11 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
-import { ArrowLeft, ArrowRight, Check, Coffee, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Coffee, MapPin, Truck, User } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import {
   clearCart,
@@ -15,6 +15,12 @@ import {
   selectCartTotalItems,
   setTableNumber,
 } from "@/redux/features/cart/cartSlice";
+import { addAdminOrder } from "@/store/adminSlice";
+import { generateNextOrderId } from "@/data/adminStorage";
+import {
+  getUserSessionSnapshot,
+  subscribeToAdminSession,
+} from "@/data/adminAuth";
 
 const formatPrice = (amount) => `$${amount.toFixed(2)}`;
 
@@ -25,6 +31,21 @@ function CheckoutContent() {
   const totalItems = useSelector(selectCartTotalItems);
   const subtotal = useSelector(selectCartSubtotal);
   const tableNumber = useSelector(selectCartTableNumber);
+  const existingOrders = useSelector((state) => state.admin.orders);
+  const rawUserSession = useSyncExternalStore(
+    subscribeToAdminSession,
+    getUserSessionSnapshot,
+    () => null,
+  );
+  const userSession = useMemo(() => {
+    if (!rawUserSession) return null;
+    try {
+      const parsed = JSON.parse(rawUserSession);
+      return parsed?.email ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [rawUserSession]);
 
   const initialPromo = searchParams.get("promo") || "";
   const [orderType, setOrderType] = useState(null);
@@ -105,9 +126,41 @@ function CheckoutContent() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSubmittedOrder({
+    const orderId = generateNextOrderId(existingOrders);
+    const resolvedOrderType = isDineIn ? "Dine-in" : "Delivery";
+    const orderPayload = {
+      id: orderId,
+      userId: userSession?.id || "",
+      customerEmail: userSession?.email || "",
+      orderType: resolvedOrderType,
       customerName: customer.name.trim(),
-      orderType: isDineIn ? "Dine-in" : "Delivery",
+      phone: customer.phone.trim(),
+      tableNumber: isDineIn ? tableNumber : "",
+      address: isDineIn ? "" : customer.address.trim(),
+      city: isDineIn ? "" : customer.city.trim(),
+      postalCode: isDineIn ? "" : customer.postalCode.trim(),
+      notes: customer.notes.trim(),
+      items: items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        size: item.size || "",
+        grind: item.grind || "",
+        quantity: item.quantity,
+        price: Number(item.price) || 0,
+      })),
+      subtotal,
+      discountAmount,
+      shippingCost,
+      promoCode: appliedPromo ? "AURA10" : "",
+      total: grandTotal,
+    };
+
+    dispatch(addAdminOrder(orderPayload));
+
+    setSubmittedOrder({
+      id: orderId,
+      customerName: orderPayload.customerName,
+      orderType: resolvedOrderType,
       tableNumber: isDineIn ? tableNumber : "",
       itemCount: totalItems,
       total: grandTotal,
@@ -148,7 +201,7 @@ function CheckoutContent() {
               <Check className="h-8 w-8 stroke-[2.5]" />
             </div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#DE9E57]">
-              Demo confirmation
+              Order placed · {submittedOrder.id}
             </p>
             <h1 className="font-serif text-3xl font-bold text-white">
               Thank you, {submittedOrder.customerName}!
@@ -158,27 +211,40 @@ function CheckoutContent() {
               {submittedOrder.tableNumber
                 ? ` for Table ${submittedOrder.tableNumber}`
                 : ""}{" "}
-              has been confirmed in this browser. It has not been sent to café
-              staff or saved to a server.
+              has been confirmed and recorded for our team.
             </p>
             <div className="mt-6 rounded-2xl border border-[#302014] bg-[#120B06] p-4 text-sm">
               <div className="flex justify-between text-[#A89A8D]">
+                <span>Order ID</span>
+                <span className="font-mono text-white">{submittedOrder.id}</span>
+              </div>
+              <div className="mt-2 flex justify-between text-[#A89A8D]">
                 <span>Items</span>
                 <span className="text-white">{submittedOrder.itemCount}</span>
               </div>
-              <div className="mt-3 flex justify-between font-semibold text-white">
+              <div className="mt-3 flex justify-between border-t border-[#2A1B11] pt-3 font-semibold text-white">
                 <span>Order total</span>
                 <span className="font-mono text-[#DE9E57]">
                   {formatPrice(submittedOrder.total)}
                 </span>
               </div>
             </div>
-            <Link
-              href="/coffee"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#DE9E57] px-6 py-3 text-sm font-semibold text-[#120B06] transition-colors hover:bg-[#EBB36F]"
-            >
-              Back to menu <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/coffee"
+                className="inline-flex items-center gap-2 rounded-full bg-[#DE9E57] px-6 py-3 text-sm font-semibold text-[#120B06] transition-colors hover:bg-[#EBB36F]"
+              >
+                Back to menu <ArrowRight className="h-4 w-4" />
+              </Link>
+              {userSession && (
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#3E2718] bg-[#271910] px-6 py-3 text-sm font-semibold text-[#F5EBE1] transition-colors hover:border-[#DE9E57] hover:text-[#DE9E57]"
+                >
+                  View my orders
+                </Link>
+              )}
+            </div>
           </section>
         ) : items.length === 0 ? (
           <section className="my-12 rounded-3xl border border-dashed border-[#3E2718] bg-[#160D07]/60 px-6 py-16 text-center">
@@ -273,13 +339,36 @@ function CheckoutContent() {
                 </section>
 
                 <section className="space-y-5 rounded-2xl border border-[#3E2718] bg-[#180E07] p-5 sm:p-7">
-                  <div>
-                    <h2 className="font-serif text-xl font-semibold text-white">
-                      Your details
-                    </h2>
-                    <p className="mt-1 text-xs text-[#8A7868]">
-                      We&apos;ll use these details for this demo order.
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-semibold text-white">
+                        Your details
+                      </h2>
+                      <p className="mt-1 text-xs text-[#8A7868]">
+                        We&apos;ll use these details for this demo order.
+                      </p>
+                    </div>
+                    {userSession && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomer((current) => ({
+                            ...current,
+                            name: userSession.name || current.name,
+                            phone: userSession.phone || current.phone,
+                            address: userSession.address || current.address,
+                            city: userSession.city || current.city,
+                            postalCode:
+                              userSession.postalCode || current.postalCode,
+                          }));
+                          setErrors({});
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DE9E57]/35 bg-[#DE9E57]/10 px-3 py-1.5 text-xs font-medium text-[#DE9E57] transition hover:bg-[#DE9E57] hover:text-[#120B06]"
+                      >
+                        <User className="h-3.5 w-3.5" />
+                        Fill from profile
+                      </button>
+                    )}
                   </div>
 
                   <div>
