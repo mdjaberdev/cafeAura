@@ -5,7 +5,7 @@ export const USER_SESSION_KEY = "cafe_aura_user_session_v1";
 export const ADMIN_AUTH_EVENT = "cafe-aura-admin-auth";
 
 export const DEFAULT_ADMIN_EMAIL = "admin@cafeaura.com";
-export const DEFAULT_ADMIN_PASSWORD = "AuraAdmin@2026";
+export const DEFAULT_ADMIN_PASSWORD = "12345678";
 
 function canUseSubtleCrypto() {
   return (
