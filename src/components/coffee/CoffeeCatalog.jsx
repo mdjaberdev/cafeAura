@@ -133,6 +133,16 @@ function CatalogContent() {
   const searchParams = useSearchParams();
   const dispatch = useDispatch();
 
+  const adminProducts = useSelector((state) => state.admin.products);
+  const adminHydrated = useSelector((state) => state.admin.hydrated);
+  const catalogItems = useMemo(
+    () =>
+      adminHydrated
+        ? adminProducts.filter((coffee) => coffee.inStock !== false)
+        : coffeeProducts,
+    [adminHydrated, adminProducts],
+  );
+
   // Search & Filter State
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -196,7 +206,7 @@ function CatalogContent() {
 
   // Filtered & Sorted Coffee List
   const filteredProducts = useMemo(() => {
-    return coffeeProducts
+    return catalogItems
       .filter((coffee) => {
         const matchesCategory =
           selectedCategory === "All" ||
@@ -218,7 +228,7 @@ function CatalogContent() {
         if (sortBy === "roast") return b.roastLevel - a.roastLevel;
         return 0; // featured default
       });
-  }, [selectedCategory, searchQuery, sortBy]);
+  }, [catalogItems, selectedCategory, searchQuery, sortBy]);
 
   // Open customizer
   const openCustomizer = (product) => {
@@ -271,36 +281,38 @@ function CatalogContent() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#120B06] text-[#F5EBE1]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#120B06] text-[#F5EBE1]">
       {/* Subtle Ambient Radial Lighting */}
-      <div className="absolute top-16 right-10 -z-10 h-96 w-96 rounded-full bg-[#DE9E57]/10 blur-[130px] pointer-events-none" />
-      <div className="absolute top-1/2 left-10 -z-10 h-80 w-80 rounded-full bg-[#7A4C26]/12 blur-[120px] pointer-events-none" />
+      <div className="absolute top-16 right-4 sm:right-10 -z-10 h-64 w-64 sm:h-96 sm:w-96 rounded-full bg-[#DE9E57]/10 blur-[110px] sm:blur-[130px] pointer-events-none" />
+      <div className="absolute top-1/2 left-4 sm:left-10 -z-10 h-56 w-56 sm:h-80 sm:w-80 rounded-full bg-[#7A4C26]/12 blur-[100px] sm:blur-[120px] pointer-events-none" />
 
       {/* Floating Cart Trigger Button */}
       <motion.div
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className="fixed bottom-6 right-6 z-40"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40"
       >
         <Link
           href="/cart"
-          className="flex items-center gap-2.5 px-4 py-3 bg-[#DE9E57] hover:bg-[#EBB36F] text-[#120B06] font-semibold text-xs sm:text-sm rounded-full shadow-2xl shadow-black/80 transition-colors duration-300 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[#DE9E57] hover:bg-[#EBB36F] text-[#120B06] font-semibold text-xs sm:text-sm rounded-full shadow-2xl shadow-black/80 transition-colors duration-300 cursor-pointer"
           aria-label="View Shopping Bag"
         >
-          <ShoppingBag className="w-4 h-4" />
-          <span className="font-mono">Bag ({cartItemCount})</span>
-          <span className="hidden sm:inline pl-1 border-l border-[#120B06]/30">
+          <ShoppingBag className="w-4 h-4 shrink-0" />
+          <span className="font-mono whitespace-nowrap">
+            Bag ({cartItemCount})
+          </span>
+          <span className="hidden xs:inline pl-1.5 border-l border-[#120B06]/30 whitespace-nowrap">
             ${cartSubtotal.toFixed(2)}
           </span>
         </Link>
       </motion.div>
 
       {/* Hero / Header Showcase */}
-      <section className="relative overflow-hidden pt-12 pb-10 sm:pt-16 sm:pb-14 border-b border-[#2A1B11]">
+      <section className="relative overflow-hidden pt-8 pb-8 sm:pt-14 sm:pb-12 lg:pt-16 lg:pb-14 border-b border-[#2A1B11]">
         <Container>
           {/* Breadcrumb */}
           <FadeIn direction="down" duration={0.4} distance={10}>
-            <nav className="flex items-center gap-2 text-xs text-[#8A7868] mb-4">
+            <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#8A7868] mb-3 sm:mb-4">
               <Link href="/" className="hover:text-[#DE9E57] transition-colors">
                 Home
               </Link>
@@ -313,20 +325,20 @@ function CatalogContent() {
 
           <div className="max-w-3xl">
             <FadeIn direction="up" delay={0.08} duration={0.55}>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#271910] border border-[#3E2718] text-[#DE9E57] text-xs font-semibold mb-3">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#271910] border border-[#3E2718] text-[#DE9E57] text-[11px] sm:text-xs font-semibold mb-3">
+                <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span>Small-Batch Drum Roasted • 100% Specialty Grade</span>
               </div>
             </FadeIn>
 
             <FadeIn direction="up" delay={0.16} duration={0.65}>
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-tight font-serif">
+              <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.15] font-serif">
                 Artisanal Coffee Collection
               </h1>
             </FadeIn>
 
             <FadeIn direction="up" delay={0.24} duration={0.65}>
-              <p className="mt-4 text-xs sm:text-base text-[#C4B5A5] leading-relaxed font-normal">
+              <p className="mt-3 sm:mt-4 text-xs sm:text-sm md:text-base text-[#C4B5A5] leading-relaxed font-normal">
                 Explore hand-selected single-origin lots and signature espresso
                 blends, responsibly sourced from high-elevation family
                 micro-lots in Colombia, Ethiopia, Brazil, and Guatemala.
@@ -335,23 +347,23 @@ function CatalogContent() {
 
             {/* Quick Guarantees Pill Bar */}
             <FadeIn direction="up" delay={0.32} duration={0.65}>
-              <div className="mt-6 flex flex-wrap gap-4 text-xs text-[#A89A8D]">
+              <div className="mt-5 sm:mt-6 flex flex-wrap gap-y-2.5 gap-x-4 sm:gap-4 text-[11px] sm:text-xs text-[#A89A8D]">
                 {tableNumber && (
                   <div className="flex items-center gap-1.5 text-[#DE9E57]">
-                    <Coffee className="w-4 h-4" />
+                    <Coffee className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                     <span>Ordering for Table {tableNumber}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-[#DE9E57]" />
+                  <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#DE9E57] shrink-0" />
                   <span>Roast-to-Order Freshness</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Truck className="w-4 h-4 text-[#DE9E57]" />
+                  <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#DE9E57] shrink-0" />
                   <span>Free Climate-Neutral Shipping over $40</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Leaf className="w-4 h-4 text-[#DE9E57]" />
+                  <Leaf className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#DE9E57] shrink-0" />
                   <span>100% Recyclable Plant-Based Pouches</span>
                 </div>
               </div>
@@ -361,19 +373,19 @@ function CatalogContent() {
       </section>
 
       {/* Main Catalog Section with Filters */}
-      <section className="py-10 sm:py-14">
+      <section className="py-8 sm:py-12 lg:py-14">
         <Container>
           {/* Search, Filter Tabs & Sort Controls */}
           <FadeIn direction="up" delay={0.36} duration={0.6}>
-            <div className="space-y-4 mb-10">
+            <div className="space-y-3.5 sm:space-y-4 mb-8 sm:mb-10">
               {/* Top Row: Search Input & Sort Dropdown */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
                 {/* Search Bar */}
-                <div className="relative flex-1 max-w-md">
+                <div className="relative flex-1 md:max-w-md">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A7868]" />
                   <input
                     type="text"
-                    placeholder="Search by name, origin (e.g. Ethiopia), or flavor note..."
+                    placeholder="Search by name, origin, or flavor note..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-10 pr-9 py-2.5 bg-[#180E07] border border-[#302014] rounded-xl text-xs sm:text-sm text-[#F5EBE1] placeholder-[#7A6A5E] focus:outline-none focus:border-[#DE9E57] transition-colors"
@@ -383,6 +395,7 @@ function CatalogContent() {
                       type="button"
                       onClick={() => setSearchQuery("")}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A7868] hover:text-white"
+                      aria-label="Clear search"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -390,14 +403,14 @@ function CatalogContent() {
                 </div>
 
                 {/* Sort Selector */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-[#8A7868] hidden sm:inline">
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                  <span className="text-xs text-[#8A7868] whitespace-nowrap">
                     Sort By:
                   </span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="bg-[#180E07] border border-[#302014] text-[#C4B5A5] text-xs sm:text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#DE9E57] cursor-pointer"
+                    className="w-full sm:w-auto bg-[#180E07] border border-[#302014] text-[#C4B5A5] text-xs sm:text-sm rounded-xl px-3 sm:px-3.5 py-2.5 focus:outline-none focus:border-[#DE9E57] cursor-pointer"
                   >
                     <option value="featured">Featured Roasts</option>
                     <option value="price-low">Price: Low to High</option>
@@ -411,7 +424,7 @@ function CatalogContent() {
               </div>
 
               {/* Bottom Row: Category Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pt-1">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pt-1 -mx-1 px-1">
                 {categories.map((cat) => {
                   const isActive = selectedCategory === cat;
                   return (
@@ -421,7 +434,7 @@ function CatalogContent() {
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.96 }}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer ${
+                      className={`whitespace-nowrap shrink-0 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer ${
                         isActive
                           ? "bg-[#DE9E57] text-[#120B06] font-semibold shadow-md shadow-[#DE9E57]/15"
                           : "bg-[#180E07] text-[#C4B5A5] border border-[#2E1D11] hover:border-[#DE9E57]/40 hover:text-white"
@@ -434,7 +447,7 @@ function CatalogContent() {
               </div>
 
               {/* Active Filters Summary */}
-              <div className="flex items-center justify-between text-xs text-[#8A7868] pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8A7868] pt-1">
                 <span>
                   Showing{" "}
                   <strong className="text-[#DE9E57]">
@@ -464,9 +477,9 @@ function CatalogContent() {
           {/* Product Grid Using Reusable ProductCard Component */}
           {filteredProducts.length === 0 ? (
             <ScaleIn duration={0.45}>
-              <div className="text-center py-16 px-4 border border-dashed border-[#302014] rounded-2xl bg-[#160D07]/50">
-                <Coffee className="w-10 h-10 text-[#8A7868] mx-auto mb-3" />
-                <h3 className="text-base font-semibold text-white">
+              <div className="text-center py-12 sm:py-16 px-4 border border-dashed border-[#302014] rounded-2xl bg-[#160D07]/50">
+                <Coffee className="w-9 h-9 sm:w-10 sm:h-10 text-[#8A7868] mx-auto mb-3" />
+                <h3 className="text-sm sm:text-base font-semibold text-white">
                   No coffees found
                 </h3>
                 <p className="text-xs text-[#A89A8D] mt-1 max-w-sm mx-auto">
@@ -491,7 +504,7 @@ function CatalogContent() {
             <StaggerContainer
               key={`${selectedCategory}-${sortBy}-${searchQuery}`}
               staggerDelay={0.07}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-7"
             >
               {filteredProducts.map((coffee) => (
                 <StaggerItem key={coffee.id}>
@@ -512,17 +525,17 @@ function CatalogContent() {
       </section>
 
       {/* Brewing Guide / Master Barista Recommendations */}
-      <section className="py-14 sm:py-20 bg-[#0F0804] border-t border-[#24160D]">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#0F0804] border-t border-[#24160D]">
         <Container>
           <RevealOnScroll direction="up" duration={0.65}>
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="text-xs uppercase font-semibold text-[#DE9E57] tracking-widest block mb-2">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+              <span className="text-[11px] sm:text-xs uppercase font-semibold text-[#DE9E57] tracking-widest block mb-2">
                 The Ritual
               </span>
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white font-serif">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white font-serif">
                 Master Coffee Brewing Guide
               </h2>
-              <p className="mt-3 text-xs sm:text-sm text-[#C4B5A5] leading-relaxed">
+              <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#C4B5A5] leading-relaxed">
                 Unlock the maximum aromatic potential of your beans with our
                 tested barista recipes.
               </p>
@@ -531,7 +544,7 @@ function CatalogContent() {
 
           {/* Brewing Method Selector Tabs */}
           <RevealOnScroll direction="up" delay={0.1} duration={0.6}>
-            <div className="flex justify-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-8">
+            <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-6 sm:mb-8 -mx-1 px-1">
               {brewingMethods.map((method) => (
                 <motion.button
                   key={method.id}
@@ -539,7 +552,7 @@ function CatalogContent() {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => setActiveBrewTab(method.id)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                     activeBrewTab === method.id
                       ? "bg-[#DE9E57] text-[#120B06] font-semibold shadow-md shadow-[#DE9E57]/10"
                       : "bg-[#180E07] text-[#A89A8D] border border-[#2E1D11] hover:text-white"
@@ -563,35 +576,35 @@ function CatalogContent() {
                   direction="up"
                   distance={10}
                   duration={0.35}
-                  className="max-w-3xl mx-auto bg-[#180E07] border border-[#352316] rounded-2xl p-6 sm:p-8 shadow-xl"
+                  className="max-w-3xl mx-auto bg-[#180E07] border border-[#352316] rounded-2xl p-5 sm:p-7 md:p-8 shadow-xl"
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-6 border-b border-[#2A1B11] text-center">
-                    <div>
-                      <span className="text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 pb-5 sm:pb-6 border-b border-[#2A1B11] text-center">
+                    <div className="p-2.5 sm:p-0 rounded-xl bg-[#120B06]/50 sm:bg-transparent">
+                      <span className="text-[10px] sm:text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
                         Brew Ratio
                       </span>
                       <span className="text-xs sm:text-sm font-semibold text-white font-mono">
                         {currentMethod.ratio}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
+                    <div className="p-2.5 sm:p-0 rounded-xl bg-[#120B06]/50 sm:bg-transparent">
+                      <span className="text-[10px] sm:text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
                         Water Temp
                       </span>
                       <span className="text-xs sm:text-sm font-semibold text-white font-mono">
                         {currentMethod.temp}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
+                    <div className="p-2.5 sm:p-0 rounded-xl bg-[#120B06]/50 sm:bg-transparent">
+                      <span className="text-[10px] sm:text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
                         Brew Time
                       </span>
                       <span className="text-xs sm:text-sm font-semibold text-white font-mono">
                         {currentMethod.time}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
+                    <div className="p-2.5 sm:p-0 rounded-xl bg-[#120B06]/50 sm:bg-transparent">
+                      <span className="text-[10px] sm:text-[11px] text-[#8A7868] uppercase tracking-wider block mb-1">
                         Grind Size
                       </span>
                       <span className="text-xs sm:text-sm font-semibold text-white">
@@ -600,9 +613,9 @@ function CatalogContent() {
                     </div>
                   </div>
 
-                  <div className="pt-6">
+                  <div className="pt-5 sm:pt-6">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[#DE9E57] mb-2 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
                       Barista Pro Tip
                     </h4>
                     <p className="text-xs sm:text-sm text-[#C4B5A5] leading-relaxed">
@@ -618,11 +631,11 @@ function CatalogContent() {
 
       {/* Floating Feedback Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2.5 px-4 py-3 bg-[#1C120B] border border-[#DE9E57]/40 text-[#F5EBE1] text-xs font-medium rounded-xl shadow-2xl animate-in slide-in-from-bottom-3 duration-300">
-          <div className="w-5 h-5 rounded-full bg-[#DE9E57]/20 flex items-center justify-center text-[#DE9E57]">
+        <div className="fixed bottom-16 sm:bottom-6 left-4 right-4 sm:right-auto sm:left-6 sm:max-w-sm z-50 flex items-center gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#1C120B] border border-[#DE9E57]/40 text-[#F5EBE1] text-xs font-medium rounded-xl shadow-2xl animate-in slide-in-from-bottom-3 duration-300">
+          <div className="w-5 h-5 shrink-0 rounded-full bg-[#DE9E57]/20 flex items-center justify-center text-[#DE9E57]">
             <Check className="w-3.5 h-3.5" />
           </div>
-          <span>{toastMessage}</span>
+          <span className="truncate">{toastMessage}</span>
         </div>
       )}
     </div>

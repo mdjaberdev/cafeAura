@@ -7,6 +7,7 @@ import { Fraunces, Instrument_Sans } from "next/font/google";
 import { Star, Heart, X, ShoppingBag, Check } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { addToCart } from "@/redux/features/cart/cartSlice";
+import { isValidImageSrc, useSiteContent } from "@/data/siteContentStorage";
 import { motion } from "framer-motion";
 
 const display = Fraunces({ subsets: ["latin"], display: "swap" });
@@ -278,6 +279,13 @@ export const Hero = ({
   onAddToCart,
 }) => {
   const dispatch = useDispatch();
+  const siteContent = useSiteContent();
+  const heroContent = siteContent.hero;
+  const resolvedCustomerCount =
+    heroContent.customerCountLabel || customerCountLabel;
+  const resolvedHeroImage = isValidImageSrc(heroContent.heroImage)
+    ? heroContent.heroImage.trim()
+    : HERO_IMAGE;
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState("");
 
@@ -349,7 +357,7 @@ export const Hero = ({
               transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
               className={`${display.className} text-balance text-5xl font-medium leading-[1.04] tracking-tight text-[#F6EEE2] sm:text-6xl lg:text-7xl`}
             >
-              Slow mornings, hand-roasted and poured just for you.
+              {heroContent.headline}
             </motion.h1>
 
             <motion.p
@@ -358,8 +366,7 @@ export const Hero = ({
               transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
               className="mt-6 max-w-md text-base leading-relaxed text-[#C9B697] sm:text-lg"
             >
-              Small-batch coffee from farms we know by name. Roasted this week,
-              brewed the way you like it.
+              {heroContent.subtitle}
             </motion.p>
 
             <motion.div
@@ -373,7 +380,7 @@ export const Hero = ({
                   href="/coffee"
                   className={`inline-flex items-center rounded-full bg-[#D08A4A] px-7 py-3.5 text-sm font-semibold text-[#1A0F0A] transition-colors hover:bg-[#E0A062] ${focusRing}`}
                 >
-                  Shop our roasts
+                  {heroContent.ctaLabel}
                 </Link>
               </motion.div>
             </motion.div>
@@ -401,7 +408,7 @@ export const Hero = ({
                 <span className="sr-only">Rated 5 out of 5. </span>
                 Loved by{" "}
                 <strong className="font-semibold text-[#F6EEE2]">
-                  {customerCountLabel}
+                  {resolvedCustomerCount}
                 </strong>{" "}
                 regulars
               </p>
@@ -419,7 +426,7 @@ export const Hero = ({
             <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-3xl border border-[#EAD7B9]/20 p-2.5 shadow-2xl shadow-black/80">
               <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-2xl">
                 <Image
-                  src={HERO_IMAGE}
+                  src={resolvedHeroImage}
                   alt="Espresso in a ceramic cup with a golden crema"
                   fill
                   priority

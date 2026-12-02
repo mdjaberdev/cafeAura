@@ -1,4 +1,4 @@
-import { CoffeeCatalog } from "@/components/coffee/CoffeeCatalog";
+import  CoffeeCatalog  from "@/components/coffee/CoffeeCatalog";
 
 export const metadata = {
   title: "Specialty Coffee Collection & Artisanal Roasts",

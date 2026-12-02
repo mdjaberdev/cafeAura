@@ -8,6 +8,12 @@ import {
   initializeTableNumber,
 } from "./features/cart/cartSlice";
 import { initializeWishlist } from "./features/wishlist/wishlistSlice";
+import { coffeeProducts } from "@/data/products";
+import {
+  ORDERS_STORAGE_KEY,
+  PRODUCTS_STORAGE_KEY,
+} from "@/data/adminStorage";
+import { hydrateAdminState, syncOrdersFromStorage } from "@/store/adminSlice";
 
 const CART_STORAGE_KEY = "cafeaura_cart_v1";
 const TABLE_STORAGE_KEY = "cafeaura_table_v1";
@@ -55,6 +61,8 @@ export default function ReduxProvider({ children }) {
       console.warn("Could not read wishlist from localStorage:", err);
     }
 
+    store.dispatch(hydrateAdminState({ catalogFallback: coffeeProducts }));
+
     // 3. Subscribe to store changes to keep localStorage in sync
     const unsubscribe = store.subscribe(() => {
       try {
@@ -96,6 +104,10 @@ export default function ReduxProvider({ children }) {
         } catch {}
       } else if (e.key === TABLE_STORAGE_KEY) {
         store.dispatch(initializeTableNumber(e.newValue || ""));
+      } else if (e.key === PRODUCTS_STORAGE_KEY) {
+        store.dispatch(hydrateAdminState({ catalogFallback: coffeeProducts }));
+      } else if (e.key === ORDERS_STORAGE_KEY) {
+        store.dispatch(syncOrdersFromStorage());
       }
     };
     window.addEventListener("storage", handleStorageChange);

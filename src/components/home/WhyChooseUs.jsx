@@ -19,6 +19,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from "@/components/animations";
+import { useSiteContent } from "@/data/siteContentStorage";
 
 /*
   Cafe Aura Palette (shared across sections)
@@ -117,6 +118,8 @@ const focusRing =
 export const WhyChooseUs = () => {
   const [selectedFeature, setSelectedFeature] = useState(null);
   const modalTitleId = useId();
+  const siteContent = useSiteContent();
+  const whyContent = siteContent.whyChooseUs;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -185,21 +188,18 @@ export const WhyChooseUs = () => {
           <div className="mx-auto max-w-2xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#EAD7B9]/15 bg-[#2A1A11]/80 px-3.5 py-1.5 text-xs font-medium tracking-wide text-[#D08A4A]">
               <Sparkles aria-hidden className="h-3.5 w-3.5" />
-              <span>The Café Aura Standard</span>
+              <span>{whyContent.badge}</span>
             </div>
 
             <h2
               id="why-us-heading"
               className={`${display.className} mt-5 text-balance text-4xl font-medium leading-[1.12] tracking-tight text-[#F6EEE2] sm:text-5xl`}
             >
-              Why{" "}
-              <span className="italic font-normal text-[#D08A4A]">choose us</span>{" "}
-              for your daily cup?
+              {whyContent.heading}
             </h2>
 
             <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-[#C9B697]">
-              From bean to cup, we ensure every sip is a premium, unhurried
-              experience.
+              {whyContent.subtitle}
             </p>
           </div>
         </RevealOnScroll>

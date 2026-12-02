@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Fraunces, Instrument_Sans } from "next/font/google";
 import { Check } from "lucide-react";
+import { useSelector } from "react-redux";
 import { Container } from "@/components/ui/Container";
 import { ProductCard } from "@/components/ProductCard";
 import { coffeeProducts } from "@/data/products";
+import { useSiteContent } from "@/data/siteContentStorage";
 import {
   RevealOnScroll,
   StaggerContainer,
@@ -33,6 +35,19 @@ export const SignatureCoffees = ({
 }) => {
   const [favorites, setFavorites] = useState({});
   const [toast, setToast] = useState("");
+  const siteContent = useSiteContent();
+  const signatureContent = siteContent.signatureCoffees;
+  const adminProducts = useSelector((state) => state.admin.products);
+  const adminHydrated = useSelector((state) => state.admin.hydrated);
+  const visibleCoffees = useMemo(() => {
+    if (!adminHydrated) return coffees;
+    const availableIds = new Set(
+      adminProducts
+        .filter((coffee) => coffee.inStock !== false)
+        .map((coffee) => coffee.id),
+    );
+    return coffees.filter((coffee) => availableIds.has(coffee.id));
+  }, [adminHydrated, adminProducts, coffees]);
 
   const toastTimerRef = useRef(null);
   const hydratedRef = useRef(false);
@@ -87,11 +102,10 @@ export const SignatureCoffees = ({
                 id="signature-heading"
                 className={`${display.className} text-balance text-4xl font-medium leading-tight tracking-tight text-[#F6EEE2] sm:text-5xl`}
               >
-                Our signature coffees, made to be lingered over.
+                {signatureContent.heading}
               </h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-[#C9B697]">
-                Six house drinks, each built around one origin and one idea. Pick
-                a favorite and we&apos;ll make it fresh.
+                {signatureContent.subtitle}
               </p>
             </div>
             <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
@@ -99,7 +113,7 @@ export const SignatureCoffees = ({
                 href={viewAllHref}
                 className={`shrink-0 self-start rounded text-sm font-medium text-[#EAD7B9] underline decoration-[#EAD7B9]/40 underline-offset-8 transition-colors hover:decoration-[#D08A4A] sm:self-auto ${focusRing}`}
               >
-                View the full menu
+                {signatureContent.viewAllLabel}
               </Link>
             </motion.div>
           </div>
@@ -110,7 +124,7 @@ export const SignatureCoffees = ({
           staggerDelay={0.09}
           className="mt-14 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {coffees.map((coffee) => (
+          {visibleCoffees.map((coffee) => (
             <StaggerItem key={coffee.id}>
               <ProductCard
                 product={coffee}

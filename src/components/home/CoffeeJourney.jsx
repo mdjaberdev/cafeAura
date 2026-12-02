@@ -7,6 +7,7 @@ import { Fraunces, Instrument_Sans } from "next/font/google";
 import { X, ArrowLeft, ArrowRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/animations";
+import { useSiteContent } from "@/data/siteContentStorage";
 
 /*
   Palette (shared with the rest of the page)
@@ -208,9 +209,11 @@ const Lightbox = ({ index, onClose, onPrev, onNext }) => {
 
 /* -------------------------------------------------------------------------- */
 
-export const CoffeeJourney = ({ viewAllHref = "/gallery" }) => {
+export const CoffeeJourney = () => {
   const [active, setActive] = useState(null);
   const triggerRef = useRef(null);
+  const siteContent = useSiteContent();
+  const journeyContent = siteContent.coffeeJourney;
 
   const open = useCallback((index, trigger) => {
     triggerRef.current = trigger;
@@ -254,11 +257,10 @@ export const CoffeeJourney = ({ viewAllHref = "/gallery" }) => {
                 id="journey-heading"
                 className={`${display.className} text-balance text-4xl font-medium leading-tight tracking-tight text-[#F6EEE2] sm:text-5xl`}
               >
-                From the farm to your cup, one careful step at a time.
+                {journeyContent.heading}
               </h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-[#C9B697]">
-                Handpicked beans, patient roasting and a counter full of regulars.
-                Here&apos;s what a day at Café Aura looks like.
+                {journeyContent.subtitle}
               </p>
             </div>
           </div>

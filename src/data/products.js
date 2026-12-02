@@ -1,7 +1,4 @@
-/**
- * Café Aura - Authoritative Product Catalog Dataset
- * 12 Specialty Grade Coffees with complete attributes.
- */
+
 
 export const coffeeProducts = [
   {
