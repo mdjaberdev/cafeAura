@@ -1,472 +1,678 @@
 "use client";
 
-import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Fraunces, Instrument_Sans } from "next/font/google";
-import { Star, Heart, X, ShoppingBag, Check } from "lucide-react";
+import { Instrument_Sans, Oswald } from "next/font/google";
 import { useDispatch } from "react-redux";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+import {
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { coffeeProducts } from "@/data/products";
 import { addToCart } from "@/redux/features/cart/cartSlice";
-import { isValidImageSrc, useSiteContent } from "@/data/siteContentStorage";
-import { motion } from "framer-motion";
 
-const display = Fraunces({ subsets: ["latin"], display: "swap" });
-const body = Instrument_Sans({ subsets: ["latin"], display: "swap" });
+/* -------------------------------------------------------------------------- */
+/*  Typography                                                                */
+/* -------------------------------------------------------------------------- */
 
-const TOAST_MS = 2500;
+const displayCondensed = Oswald({
+  subsets: ["latin"],
+  weight: ["700"],
+  display: "swap",
+});
 
-const unsplash = (id, w = 600, h = 600) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${h}&q=80`;
+const bodySans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
-const DEFAULT_AVATARS = [
-  { id: 1, src: unsplash("photo-1534528741775-53994a69daeb", 72, 72) },
-  { id: 2, src: unsplash("photo-1507003211169-0a1dd7228f2d", 72, 72) },
-  { id: 3, src: unsplash("photo-1494790108377-be9c29b29330", 72, 72) },
-  { id: 4, src: unsplash("photo-1500648767791-00dcc994a43e", 72, 72) },
+/* -------------------------------------------------------------------------- */
+/*  Single Hero Flavor Configuration Array (Easy to swap images & themes)     */
+/* -------------------------------------------------------------------------- */
+
+const HERO_BRAND_NAME = "Café Aura";
+const HERO_BEAN_IMAGE = "/images/hero/coffee-bean.png";
+const HERO_DUMMY_ORDER_PRODUCT = coffeeProducts[0];
+
+function getFlavorName(flavor) {
+  if (flavor.name?.trim()) return flavor.name.trim();
+
+  const fileName = flavor.image.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "";
+  return fileName
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+export const HERO_FLAVORS = [
+  {
+    id: "caramel",
+    name: "Caramel Cloud",
+    image: "/images/hero/caramel-iced-coffee.jpg",
+    alt: "Iced caramel coffee in a tall clear glass with swirling cream and ice",
+    gradient:
+      "radial-gradient(ellipse at 50% 38%, #4A2B1A 0%, #2A190F 43%, #1A0F0A 76%, #120B06 100%)",
+    glowColor: "rgba(222, 158, 87, 0.28)",
+    frameTint: "#5A3924",
+    beanTint: "brightness(1)",
+  },
+  {
+    id: "strawberry",
+    name: "Strawberry Cream",
+    image: "/images/hero/strawberry-iced-latte.jpg",
+    alt: "Chilled pink strawberry cream drink topped with fresh strawberries",
+    gradient:
+      "radial-gradient(ellipse at 50% 38%, #492D25 0%, #2C1A15 42%, #1A0F0A 76%, #120B06 100%)",
+    glowColor: "rgba(222, 158, 87, 0.22)",
+    frameTint: "#56382D",
+    beanTint: "brightness(0.95)",
+  },
+  {
+    id: "mocha",
+    name: "Mocha Velvet",
+    image: "/images/hero/mocha-iced-coffee.jpg",
+    alt: "Tall frosted glass of iced mocha coffee with dark cocoa and ice",
+    gradient:
+      "radial-gradient(ellipse at 50% 38%, #493321 0%, #2A1A11 42%, #1A0F0A 76%, #120B06 100%)",
+    glowColor: "rgba(208, 138, 74, 0.26)",
+    frameTint: "#503522",
+    beanTint: "brightness(0.9)",
+  },
+  {
+    id: "matcha",
+    name: "Matcha Mist",
+    image: "/images/hero/matcha-iced-latte.jpg",
+    alt: "Layered iced matcha latte with vibrant green tea over cold milk",
+    gradient:
+      "radial-gradient(ellipse at 50% 38%, #373A29 0%, #24251A 42%, #19140E 76%, #120B06 100%)",
+    glowColor: "rgba(180, 161, 109, 0.18)",
+    frameTint: "#3D3B2B",
+    beanTint: "brightness(0.98)",
+  },
+].map((flavor) => ({ ...flavor, name: getFlavorName(flavor) }));
+
+/* -------------------------------------------------------------------------- */
+/*  Floating Coffee Bean Depth-of-Field Layout                                */
+/* -------------------------------------------------------------------------- */
+
+const FLOATING_BEANS = [
+  {
+    id: "bean-1",
+    className:
+      "left-[6%] top-[16%] h-10 w-10 sm:left-[12%] sm:top-[18%] sm:h-16 sm:w-16 lg:left-[18%] lg:top-[16%] lg:h-20 lg:w-20",
+    baseRotate: -24,
+    parallaxX: 16,
+    parallaxY: -12,
+    rotateStep: 28,
+    blur: "blur-[0.5px]",
+    opacity: 0.95,
+  },
+  {
+    id: "bean-2",
+    className:
+      "left-[20%] top-[52%] h-7 w-7 sm:left-[26%] sm:top-[48%] sm:h-11 sm:w-11 lg:left-[30%] lg:top-[46%] lg:h-14 lg:w-14",
+    baseRotate: 42,
+    parallaxX: -14,
+    parallaxY: 14,
+    rotateStep: -35,
+    blur: "blur-[2px]",
+    opacity: 0.78,
+  },
+  {
+    id: "bean-3",
+    className:
+      "right-[8%] top-[14%] h-9 w-9 sm:right-[14%] sm:top-[16%] sm:h-14 sm:w-14 lg:right-[20%] lg:top-[14%] lg:h-20 lg:w-20",
+    baseRotate: 18,
+    parallaxX: -18,
+    parallaxY: -10,
+    rotateStep: 32,
+    blur: "blur-[0px]",
+    opacity: 0.96,
+  },
+  {
+    id: "bean-4",
+    className:
+      "right-[18%] top-[50%] h-8 w-8 sm:right-[25%] sm:top-[46%] sm:h-12 sm:w-12 lg:right-[28%] lg:top-[42%] lg:h-16 lg:w-16",
+    baseRotate: -55,
+    parallaxX: 15,
+    parallaxY: 10,
+    rotateStep: -26,
+    blur: "blur-[1.5px]",
+    opacity: 0.82,
+  },
+  {
+    id: "bean-5",
+    className:
+      "left-[34%] top-[8%] hidden h-9 w-9 sm:block lg:left-[35%] lg:top-[9%] lg:h-12 lg:w-12",
+    baseRotate: 64,
+    parallaxX: 12,
+    parallaxY: 16,
+    rotateStep: 40,
+    blur: "blur-[2.5px]",
+    opacity: 0.72,
+  },
+  {
+    id: "bean-6",
+    className:
+      "right-[33%] top-[62%] hidden h-10 w-10 md:block lg:right-[34%] lg:top-[60%] lg:h-14 lg:w-14",
+    baseRotate: -12,
+    parallaxX: -16,
+    parallaxY: -14,
+    rotateStep: 24,
+    blur: "blur-[1px]",
+    opacity: 0.88,
+  },
+  {
+    id: "bean-7",
+    className:
+      "bottom-[24%] left-[12%] h-7 w-7 sm:bottom-[26%] sm:left-[24%] sm:h-9 sm:w-9 lg:bottom-[28%] lg:left-[24%] lg:h-11 lg:w-11",
+    baseRotate: 112,
+    parallaxX: 10,
+    parallaxY: -10,
+    rotateStep: -30,
+    blur: "blur-[2px]",
+    opacity: 0.7,
+  },
 ];
 
-const HERO_IMAGE = unsplash("photo-1514432324607-a09d9b4aefdd", 800, 1000);
-
-const fmt = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-const formatPrice = (cents) => fmt.format(cents / 100);
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D08A4A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0F0A]";
-
 /* -------------------------------------------------------------------------- */
-/*  Steam (Move keyframes to globals.css if possible to avoid style tags)      */
+/*  Helpers                                                                   */
 /* -------------------------------------------------------------------------- */
 
-const Steam = memo(function Steam() {
-  return (
-    <>
-      <style>{`
-        @keyframes steam-rise {
-          0%   { transform: translate3d(0, 24px, 0) scaleX(1); opacity: 0; }
-          25%  { opacity: .55; }
-          100% { transform: translate3d(0, -70px, 0) scaleX(1.25); opacity: 0; }
-        }
-        .steam-wisp {
-          animation: steam-rise 6s ease-in-out infinite;
-          transform-origin: center bottom;
-          will-change: transform, opacity;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .steam-wisp { animation: none; opacity: .3; will-change: auto; }
-        }
-      `}</style>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 200 120"
-        className="pointer-events-none absolute -top-16 left-1/2 h-32 w-52 -translate-x-1/2 sm:-top-20 sm:h-40 sm:w-64"
-        fill="none"
-        stroke="#EAD7B9"
-        strokeWidth="5"
-        strokeLinecap="round"
-      >
-        <path
-          className="steam-wisp"
-          style={{ animationDelay: "0s" }}
-          d="M60 110 C45 85, 80 70, 62 40 C54 24, 66 14, 62 4"
-        />
-        <path
-          className="steam-wisp"
-          style={{ animationDelay: "1.6s" }}
-          d="M100 112 C85 88, 118 72, 100 44 C92 28, 104 16, 100 4"
-        />
-        <path
-          className="steam-wisp"
-          style={{ animationDelay: "3.2s" }}
-          d="M140 110 C125 86, 158 72, 140 42 C132 26, 144 14, 140 4"
-        />
-      </svg>
-    </>
-  );
-});
+const TOTAL = HERO_FLAVORS.length;
+const SWIPE_THRESHOLD_PX = 40;
+const EASE_SILKY = [0.22, 1, 0.36, 1];
 
-/* -------------------------------------------------------------------------- */
-/*  Menu-board row                                                            */
-/* -------------------------------------------------------------------------- */
+function getRelativeSlot(index, activeIndex) {
+  const diff = (index - activeIndex + TOTAL) % TOTAL;
+  if (diff === 0) return "center";
+  if (diff === 1) return "right";
+  if (diff === TOTAL - 1) return "left";
+  return "back";
+}
 
-const MenuRow = memo(function MenuRow({
-  product,
-  isFavorite,
-  onToggleFavorite,
-  onOpenDetails,
-}) {
-  return (
-    <li className="flex items-center gap-4 py-4">
-      <Image
-        src={product.image}
-        alt=""
-        width={56}
-        height={56}
-        className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-[#EAD7B9]/20"
-      />
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <h3
-            className={`${display.className} shrink-0 text-lg text-[#F6EEE2]`}
-          >
-            {product.name}
-          </h3>
-          <span
-            aria-hidden="true"
-            className="mb-1 min-w-4 flex-1 border-b-2 border-dotted border-[#EAD7B9]/25"
-          />
-          <span className="shrink-0 text-base font-semibold tabular-nums text-[#D08A4A]">
-            {formatPrice(product.priceCents)}
-          </span>
-        </div>
-
-        <div className="mt-1 flex items-center gap-3 text-sm text-[#B9A58B]">
-          <span
-            className="flex items-center gap-1"
-            aria-label={`Rated ${product.rating} out of 5`}
-          >
-            <Star
-              aria-hidden="true"
-              className="h-3.5 w-3.5 fill-[#D08A4A] stroke-none"
-            />
-            {product.rating.toFixed(1)}
-          </span>
-          <button
-            type="button"
-            onClick={(e) => onOpenDetails(product, e.currentTarget)}
-            aria-haspopup="dialog"
-            aria-label={`View details for ${product.name}`}
-            className={`cursor-pointer rounded underline decoration-[#EAD7B9]/30 underline-offset-4 transition-colors hover:text-[#EAD7B9] ${focusRing}`}
-          >
-            See tasting notes
-          </button>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => onToggleFavorite(product.id)}
-        aria-pressed={isFavorite}
-        aria-label={
-          isFavorite
-            ? `Remove ${product.name} from favorites`
-            : `Add ${product.name} to favorites`
-        }
-        className={`shrink-0 cursor-pointer rounded-full p-2 text-[#B9A58B] transition-colors hover:text-[#D08A4A] ${focusRing}`}
-      >
-        <Heart
-          aria-hidden="true"
-          className={`h-5 w-5 transition-transform active:scale-90 ${
-            isFavorite ? "fill-[#D08A4A] text-[#D08A4A]" : ""
-          }`}
-        />
-      </button>
-    </li>
-  );
-});
-
-/* -------------------------------------------------------------------------- */
-/*  Details dialog                                                            */
-/* -------------------------------------------------------------------------- */
-
-const ProductDialog = memo(function ProductDialog({ product, onClose, onAdd }) {
-  const ref = useRef(null);
-  const titleId = useId();
-  const descId = useId();
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
-    if (product) {
-      if (!dialog.open) dialog.showModal();
-      document.body.style.overflow = "hidden";
-    } else {
-      if (dialog.open) dialog.close();
-      document.body.style.overflow = "";
-    }
-
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [product]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-describedby={descId}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md bg-transparent p-0 backdrop:bg-black/80 backdrop:backdrop-blur-sm"
-    >
-      {product && (
-        <div className="relative rounded-3xl border border-[#EAD7B9]/15 bg-[#2A1A11] p-7 shadow-2xl">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close details"
-            className={`absolute right-4 top-4 cursor-pointer rounded-full p-1.5 text-[#B9A58B] hover:text-[#D08A4A] ${focusRing} focus-visible:ring-offset-[#2A1A11]`}
-          >
-            <X aria-hidden="true" className="h-5 w-5" />
-          </button>
-
-          <div className="flex items-center gap-4 pr-8">
-            <Image
-              src={product.image}
-              alt=""
-              width={64}
-              height={64}
-              className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-[#EAD7B9]/20"
-            />
-            <div>
-              <h2
-                id={titleId}
-                className={`${display.className} text-2xl text-[#F6EEE2]`}
-              >
-                {product.name}
-              </h2>
-              <p className="mt-0.5 text-lg font-semibold text-[#D08A4A]">
-                {formatPrice(product.priceCents)}
-              </p>
-            </div>
-          </div>
-
-          <dl
-            id={descId}
-            className="mt-5 space-y-3 border-y border-dotted border-[#EAD7B9]/25 py-4 text-sm"
-          >
-            <div className="flex justify-between gap-4">
-              <dt className="text-[#B9A58B]">Roast</dt>
-              <dd className="text-right text-[#F6EEE2]">{product.roast}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-[#B9A58B]">Origin</dt>
-              <dd className="text-right text-[#F6EEE2]">{product.origin}</dd>
-            </div>
-            <div>
-              <dt className="mb-1 text-[#B9A58B]">Tasting notes</dt>
-              <dd className="leading-relaxed text-[#EAD7B9]">
-                {product.notes}
-              </dd>
-            </div>
-          </dl>
-
-          <button
-            type="button"
-            onClick={() => onAdd(product)}
-            className={`mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D08A4A] py-3 text-sm font-semibold text-[#1A0F0A] transition-colors hover:bg-[#E0A062] ${focusRing} focus-visible:ring-offset-[#2A1A11]`}
-          >
-            <ShoppingBag aria-hidden="true" className="h-4 w-4" />
-            Add to order
-          </button>
-        </div>
-      )}
-    </dialog>
-  );
-});
+  return isMobile;
+}
 
 /* -------------------------------------------------------------------------- */
-/*  Hero                                                                      */
+/*  Hero Component                                                            */
 /* -------------------------------------------------------------------------- */
 
-export const Hero = ({
-  avatars = DEFAULT_AVATARS,
-  customerCountLabel = "1,000+",
-  onAddToCart,
-}) => {
+export function Hero() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [stepCount, setStepCount] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+  const isMobile = useIsMobile();
   const dispatch = useDispatch();
-  const siteContent = useSiteContent();
-  const heroContent = siteContent.hero;
-  const resolvedCustomerCount =
-    heroContent.customerCountLabel || customerCountLabel;
-  const resolvedHeroImage = isValidImageSrc(heroContent.heroImage)
-    ? heroContent.heroImage.trim()
-    : HERO_IMAGE;
-  const [selected, setSelected] = useState(null);
-  const [toast, setToast] = useState("");
 
-  const triggerRef = useRef(null);
-  const timerRef = useRef(null);
+  const touchStartRef = useRef(null);
+  const sectionRef = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const openDetails = useCallback((product, trigger) => {
-    triggerRef.current = trigger;
-    setSelected(product);
-  }, []);
-
-  const closeDetails = useCallback(() => {
-    setSelected(null);
-    requestAnimationFrame(() => triggerRef.current?.focus());
-  }, []);
-
-  const handleAdd = useCallback(
-    (product) => {
+  const activeSlide = HERO_FLAVORS[activeIndex];
+  const matchingProduct = coffeeProducts.find(
+    (item) => item.name.toLowerCase() === activeSlide.name.toLowerCase(),
+  );
+  const orderProduct = matchingProduct ?? HERO_DUMMY_ORDER_PRODUCT;
+  const handleOrderNow = useCallback(
+    () =>
       dispatch(
         addToCart({
-          id: product.id,
-          name: product.name,
-          price:
-            typeof product.price === "number"
-              ? product.price
-              : product.priceCents
-              ? product.priceCents / 100
-              : 12.0,
-          image: product.image,
-          description: product.notes || product.description,
-          origin: product.origin,
-          quantity: 1,
-        })
-      );
-      onAddToCart?.(product);
-      setToast(`Added ${product.name} to your order`);
-      clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setToast(""), TOAST_MS);
-      closeDetails();
-    },
-    [dispatch, onAddToCart, closeDetails],
+          ...orderProduct,
+          name: activeSlide.name,
+          image: activeSlide.image,
+          description: matchingProduct?.description ?? activeSlide.alt,
+        }),
+      ),
+    [activeSlide, dispatch, matchingProduct, orderProduct],
   );
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % TOTAL);
+    setStepCount((c) => c + 1);
+  }, []);
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + TOTAL) % TOTAL);
+    setStepCount((c) => c - 1);
+  }, []);
+
+  // Keyboard arrow navigation (ignored while typing inside form controls or dialogs)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+
+      if (event.key === "ArrowLeft") goPrev();
+      if (event.key === "ArrowRight") goNext();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [goNext, goPrev]);
+
+  // Mobile touch swipe navigation
+  const handleTouchStart = useCallback((event) => {
+    const touch = event.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (event) => {
+      if (!touchStartRef.current) return;
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX - touchStartRef.current.x;
+      const deltaY = touch.clientY - touchStartRef.current.y;
+      touchStartRef.current = null;
+
+      if (
+        Math.abs(deltaX) >= SWIPE_THRESHOLD_PX &&
+        Math.abs(deltaX) > Math.abs(deltaY) * 1.25
+      ) {
+        if (deltaX < 0) goNext();
+        else goPrev();
+      }
+    },
+    [goNext, goPrev],
+  );
+
+  // Responsive transform targets for each circular slot
+  const getCupMotion = (slot) => {
+    if (isMobile) {
+      if (slot === "center") {
+        return { x: "0%", y: "0%", scale: 1, rotate: 0, opacity: 1 };
+      }
+      if (slot === "left") {
+        return { x: "-116%", y: "20%", scale: 0.62, rotate: -9, opacity: 0.85 };
+      }
+      if (slot === "right") {
+        return { x: "116%", y: "20%", scale: 0.62, rotate: 9, opacity: 0.85 };
+      }
+      return { x: "0%", y: "28%", scale: 0.42, rotate: 0, opacity: 0 };
+    }
+
+    if (slot === "center") {
+      return { x: "0%", y: "0%", scale: 1, rotate: 0, opacity: 1 };
+    }
+    if (slot === "left") {
+      return { x: "-158%", y: "26%", scale: 0.56, rotate: -8, opacity: 0.92 };
+    }
+    if (slot === "right") {
+      return { x: "158%", y: "26%", scale: 0.56, rotate: 8, opacity: 0.92 };
+    }
+    return { x: "0%", y: "34%", scale: 0.4, rotate: 0, opacity: 0 };
+  };
+
+  const cupTransition = prefersReducedMotion
+    ? { duration: 0.15 }
+    : { duration: 0.72, ease: EASE_SILKY };
 
   return (
     <section
-      aria-labelledby="hero-heading"
-      className={`${body.className} relative overflow-hidden bg-[#1A0F0A] pb-16 pt-10 text-[#EAD7B9] sm:pt-14 lg:pb-24 lg:pt-20`}
+      ref={sectionRef}
+      aria-roledescription="carousel"
+      aria-label={`${HERO_BRAND_NAME} iced coffee flavors showcase`}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className={`${bodySans.className} relative flex w-full flex-col justify-between overflow-x-hidden bg-[#120B06] text-[#F5EBE1]`}
     >
-      {/* Warm pendant-lamp glow */}
+      {/* Screen-reader live announcement on slide change */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {activeSlide.name}
+      </p>
+
+      {/* ------------------------------------------------------------------ */}
+      {/*  LAYER 1: Crossfading Gradient Background + Subtle Wavy Ribbons     */}
+      {/* ------------------------------------------------------------------ */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[820px] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[radial-gradient(closest-side,rgba(208,138,74,0.28),rgba(208,138,74,0.08)_60%,transparent)]"
-      />
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        {HERO_FLAVORS.map((flavor, idx) => (
+          <div
+            key={flavor.id}
+            style={{
+              backgroundImage: flavor.gradient,
+              opacity: idx === activeIndex ? 1 : 0,
+              transitionDuration: prefersReducedMotion ? "0ms" : "700ms",
+            }}
+            className="absolute inset-0 transition-opacity ease-out"
+          />
+        ))}
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
-          {/* Copy with staggered smooth entrance */}
-          <div className="lg:col-span-7">
-            <motion.h1
-              id="hero-heading"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
-              className={`${display.className} text-balance text-5xl font-medium leading-[1.04] tracking-tight text-[#F6EEE2] sm:text-6xl lg:text-7xl`}
-            >
-              {heroContent.headline}
-            </motion.h1>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,transparent_18%,rgba(18,11,6,0.58)_100%)]" />
 
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
-              className="mt-6 max-w-md text-base leading-relaxed text-[#C9B697] sm:text-lg"
-            >
-              {heroContent.subtitle}
-            </motion.p>
+        {/* Soft ambient radial spotlight directly behind active cup */}
+        <div
+          style={{
+            background: `radial-gradient(circle, ${activeSlide.glowColor} 0%, rgba(255,255,255,0) 68%)`,
+            transitionDuration: prefersReducedMotion ? "0ms" : "700ms",
+          }}
+          className="absolute left-1/2 top-[34%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-all ease-out sm:h-[460px] sm:w-[460px] lg:h-[580px] lg:w-[580px]"
+        />
 
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.28, ease: [0.25, 1, 0.5, 1] }}
-              className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"
-            >
-              <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                <Link
-                  href="/coffee"
-                  className={`inline-flex items-center rounded-full bg-[#D08A4A] px-7 py-3.5 text-sm font-semibold text-[#1A0F0A] transition-colors hover:bg-[#E0A062] ${focusRing}`}
-                >
-                  {heroContent.ctaLabel}
-                </Link>
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-              className="mt-10 flex items-center gap-4"
-            >
-              <ul className="flex -space-x-2.5" aria-hidden="true">
-                {avatars.map((a) => (
-                  <li key={a.id} className="shrink-0">
-                    <Image
-                      src={a.src}
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 rounded-full object-cover ring-2 ring-[#1A0F0A]"
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className="text-sm text-[#B9A58B]">
-                <span className="sr-only">Rated 5 out of 5. </span>
-                Loved by{" "}
-                <strong className="font-semibold text-[#F6EEE2]">
-                  {resolvedCustomerCount}
-                </strong>{" "}
-                regulars
-              </p>
-            </motion.div>
-          </div>
-
-          {/* Arched cafe window with subtle reveal animation */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.2, ease: [0.25, 1, 0.5, 1] }}
-            className="relative mx-auto w-full max-w-[380px] lg:col-span-5 lg:max-w-[440px]"
-          >
-            <Steam />
-            <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-3xl border border-[#EAD7B9]/20 p-2.5 shadow-2xl shadow-black/80">
-              <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-2xl">
-                <Image
-                  src={resolvedHeroImage}
-                  alt="Espresso in a ceramic cup with a golden crema"
-                  fill
-                  priority
-                  fetchPriority="high"
-                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 380px, 440px"
-                  className="object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#1A0F0A]/50 via-transparent to-transparent"
-                />
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
+        {/* Subtle translucent wavy concentric ribbon lines (decorative SVG background only) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 820"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full opacity-15"
+          fill="none"
+        >
+          <path
+            d="M-140 430 C 120 120, 440 650, 720 340 C 1000 30, 1280 540, 1580 260"
+            stroke="#F6EEE2"
+            strokeWidth="2.5"
+            strokeOpacity="0.65"
+          />
+          <path
+            d="M-160 510 C 130 200, 440 730, 720 420 C 1000 110, 1290 620, 1600 340"
+            stroke="#F6EEE2"
+            strokeWidth="22"
+            strokeOpacity="0.16"
+          />
+          <path
+            d="M-140 280 C 160 40, 460 540, 720 260 C 980 -20, 1300 440, 1580 180"
+            stroke="#F6EEE2"
+            strokeWidth="1.5"
+            strokeOpacity="0.5"
+          />
+          <ellipse
+            cx="720"
+            cy="350"
+            rx="340"
+            ry="230"
+            transform="rotate(-8 720 350)"
+            stroke="#F6EEE2"
+            strokeWidth="1.5"
+            strokeOpacity="0.4"
+          />
+          <ellipse
+            cx="720"
+            cy="350"
+            rx="470"
+            ry="320"
+            transform="rotate(-5 720 350)"
+            stroke="#F6EEE2"
+            strokeWidth="12"
+            strokeOpacity="0.1"
+          />
+          <ellipse
+            cx="720"
+            cy="350"
+            rx="610"
+            ry="410"
+            transform="rotate(-3 720 350)"
+            stroke="#F6EEE2"
+            strokeWidth="1.5"
+            strokeOpacity="0.3"
+          />
+        </svg>
       </div>
 
-      <ProductDialog
-        product={selected}
-        onClose={closeDetails}
-        onAdd={handleAdd}
-      />
+      {/* ------------------------------------------------------------------ */}
+      {/*  UPPER VISUAL STAGE (Layers 2, 3, 4)                                */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="relative flex min-h-[410px] w-full flex-1 items-center justify-center pt-10 pb-8 sm:min-h-[480px] sm:pt-12 md:min-h-[540px] lg:min-h-[600px] lg:pt-14 lg:pb-10">
+        {/* LAYER 2: Giant Condensed Display Text behind the active cup */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[39%] z-10 flex -translate-y-1/2 items-center justify-center overflow-hidden px-2 sm:top-[41%] md:top-[40%]"
+        >
+          <span
+            className={`${displayCondensed.className} block w-full select-none whitespace-nowrap text-center font-bold uppercase leading-[0.82] tracking-[-0.04em] text-[#F6EEE2]/95 drop-shadow-[0_8px_32px_rgba(18,11,6,0.55)]`}
+            style={{
+              fontSize: `clamp(0.75rem, ${Math.min(
+                23.5,
+                92 / (activeSlide.name.length * 0.62),
+              )}vw, 20.5rem)`,
+            }}
+          >
+            {activeSlide.name.toUpperCase()}
+          </span>
+        </div>
 
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed bottom-6 right-6 z-50"
-      >
-        {toast && (
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-[#8E9A74]/40 bg-[#2A1A11] py-2.5 pl-3 pr-5 text-sm text-[#F6EEE2] shadow-2xl">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8E9A74]/25 text-[#B7C39B]">
-              <Check aria-hidden="true" className="h-3.5 w-3.5" />
-            </span>
-            {toast}
+        {/* LAYER 3: 4-Flavor Continuous Circular Carousel Cups */}
+        <div className="relative z-20 flex h-[310px] w-full max-w-[1440px] items-center justify-center sm:h-[370px] md:h-[420px] lg:h-[470px]">
+          {HERO_FLAVORS.map((flavor, idx) => {
+            const slot = getRelativeSlot(idx, activeIndex);
+            const isCenter = slot === "center";
+            const isClickableSide = slot === "left" || slot === "right";
+            const motionTarget = getCupMotion(slot);
+
+            const handleCupClick = () => {
+              if (slot === "left") goPrev();
+              else if (slot === "right") goNext();
+            };
+
+            return (
+              <motion.div
+                key={flavor.id}
+                initial={false}
+                animate={motionTarget}
+                transition={cupTransition}
+                aria-hidden={!isCenter && !isClickableSide}
+                style={{
+                  zIndex: isCenter ? 30 : isClickableSide ? 22 : 10,
+                  willChange: prefersReducedMotion
+                    ? "auto"
+                    : "transform, opacity",
+                }}
+                className="absolute flex w-[210px] items-center justify-center sm:w-[250px] md:w-[275px] lg:w-[320px]"
+              >
+                {isClickableSide ? (
+                  <button
+                    type="button"
+                    onClick={handleCupClick}
+                    aria-label={
+                      slot === "left"
+                        ? `View previous flavor: ${getFlavorName(flavor)}`
+                        : `View next flavor: ${getFlavorName(flavor)}`
+                    }
+                    className="group relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-t-[999px] rounded-b-[40%] bg-[#24170F]/90 p-1.5 shadow-[0_24px_48px_-14px_rgba(0,0,0,0.62),0_0_18px_rgba(222,158,87,0.1)] ring-1 ring-[#DE9E57]/40 backdrop-blur-[2px] transition-opacity duration-300 hover:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#DE9E57]/80"
+                  >
+                    <div
+                      className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[38%]"
+                      style={{ backgroundColor: flavor.frameTint }}
+                    >
+                      <Image
+                        src={flavor.image}
+                        alt={flavor.alt}
+                        fill
+                        loading="eager"
+                        sizes="(max-width: 767px) 45vw, 240px"
+                        className="object-cover object-center"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-[#F1C58F]/8"
+                      />
+                    </div>
+                  </button>
+                ) : (
+                  <div className="relative aspect-[4/5] w-full">
+                    {/* Soft pedestal contact shadow underneath active cup */}
+                    {isCenter && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-3 left-1/2 h-8 w-[76%] -translate-x-1/2 rounded-full bg-black/40 shadow-[0_0_24px_rgba(222,158,87,0.18)] blur-xl sm:-bottom-4 sm:h-10"
+                      />
+                    )}
+                    {/* Arched frame with a subtle roasted-gold rim */}
+                    <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[40%] bg-[#24170F] p-2 shadow-[0_34px_70px_-14px_rgba(0,0,0,0.68),0_0_34px_rgba(222,158,87,0.14)] ring-2 ring-[#DE9E57]/50 backdrop-blur-[2px]">
+                      <div
+                        className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[38%]"
+                        style={{ backgroundColor: flavor.frameTint }}
+                      >
+                        <Image
+                          src={flavor.image}
+                          alt={flavor.alt}
+                          fill
+                          preload={idx === 0}
+                          fetchPriority={idx === 0 ? "high" : "auto"}
+                          loading="eager"
+                          sizes="(max-width: 640px) 220px, (max-width: 767px) 260px, (max-width: 1024px) 280px, 340px"
+                          className="object-cover object-center"
+                        />
+                        {/* Subtle radial vignette and rim sheen for cohesive studio integration */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-[#F1C58F]/10"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-t-[999px] rounded-b-[38%] ring-1 ring-inset ring-[#F1C58F]/25"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* LAYER 4: Floating Coffee Beans with Depth-of-Field Parallax */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
+        >
+          {FLOATING_BEANS.map((bean, i) => {
+            const direction = i % 2 === 0 ? 1 : -1;
+            const offsetX =
+              prefersReducedMotion
+                ? 0
+                : Math.sin(stepCount * 1.15 + i * 1.3) * bean.parallaxX * direction;
+            const offsetY =
+              prefersReducedMotion
+                ? 0
+                : Math.cos(stepCount * 0.95 + i * 1.1) * bean.parallaxY;
+            const rotate =
+              bean.baseRotate +
+              (prefersReducedMotion ? 0 : stepCount * bean.rotateStep);
+
+            return (
+              <motion.div
+                key={bean.id}
+                initial={false}
+                animate={{
+                  x: offsetX,
+                  y: offsetY,
+                  rotate,
+                }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.85, ease: EASE_SILKY }
+                }
+                style={{
+                  opacity: bean.opacity,
+                  filter: activeSlide.beanTint,
+                  willChange: prefersReducedMotion ? "auto" : "transform",
+                }}
+                className={`absolute ${bean.className}`}
+              >
+                <div className={`relative h-full w-full ${bean.blur}`}>
+                  <Image
+                    src={HERO_BEAN_IMAGE}
+                    alt=""
+                    fill
+                    sizes="96px"
+                    className="object-contain"
+                  />
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------------ */}
+      {/*  LAYER 5: Bottom Dark Curved Section / Mobile Rounded-Top Card      */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="relative z-40 w-full">
+        {/* Desktop gentle curved top transition */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative -mb-px hidden w-full overflow-hidden md:block"
+        >
+          <svg
+            viewBox="0 0 1440 76"
+            preserveAspectRatio="none"
+            className="block h-[56px] w-full lg:h-[74px]"
+          >
+            <path
+              d="M0,76 L0,46 Q720,-26 1440,46 L1440,76 Z"
+              fill="#1A0F0A"
+            />
+          </svg>
+        </div>
+
+        {/* Seamless panel matching the homepage's first section below the hero */}
+        <div className="w-full rounded-t-[28px] bg-[#1A0F0A] px-3 pb-8 pt-6 text-[#F5EBE1] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] sm:px-6 md:rounded-t-none md:px-8 md:pb-10 md:pt-4 md:shadow-none lg:px-10 lg:pb-12 xl:px-12">
+          <div className="mx-auto flex max-w-7xl items-center justify-center">
+            {/* CENTER: 3 Horizontal Pill Buttons (Prev, ORDER NOW, Next) */}
+            <div className="flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2.5 lg:gap-3">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous coffee flavor"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[#DE9E57] px-3 text-[11px] font-bold uppercase tracking-[0.07em] text-[#120B06] shadow-sm transition-colors duration-200 hover:bg-[#EBB36F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DE9E57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0F0A] sm:h-11 sm:gap-1 sm:px-5 sm:text-xs"
+              >
+                <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span>Prev</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOrderNow}
+                aria-label={`Add ${activeSlide.name} to cart`}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-[#8A7868]/60 bg-transparent px-3.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#F5EBE1] shadow-[0_6px_20px_-6px_rgba(222,158,87,0.16)] transition-colors duration-200 hover:border-[#DE9E57] hover:bg-[#DE9E57]/10 hover:text-[#DE9E57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DE9E57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0F0A] sm:h-11 sm:px-6 sm:text-xs"
+              >
+                ORDER NOW
+              </button>
+
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next coffee flavor"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-[#DE9E57] px-3 text-[11px] font-bold uppercase tracking-[0.07em] text-[#120B06] shadow-sm transition-colors duration-200 hover:bg-[#EBB36F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DE9E57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0F0A] sm:h-11 sm:gap-1 sm:px-5 sm:text-xs"
+              >
+                <span>Next</span>
+                <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              </button>
+            </div>
+
           </div>
-        )}
+        </div>
       </div>
     </section>
   );
-};
+}
 
 export default Hero;
