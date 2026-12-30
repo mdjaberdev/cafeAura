@@ -9,14 +9,17 @@ import {
   Calendar,
   Check,
   Coffee,
+  Crown,
   Heart,
   KeyRound,
   LogOut,
   Mail,
   MapPin,
   Phone,
+  Sparkles,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Truck,
   User,
 } from "lucide-react";
@@ -38,6 +41,8 @@ const STATUS_BADGE_STYLES = {
   Completed: "border-white/10 bg-white/[0.06] text-[#D6C5B3]",
   Cancelled: "border-red-500/25 bg-red-500/10 text-red-300",
 };
+
+const ORDER_PROGRESS_STATUSES = ["Pending", "Preparing", "Ready", "Completed"];
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -71,6 +76,23 @@ function formatJoinedDate(iso) {
   })}`;
 }
 
+function getOrderTimestamp(order) {
+  const timestamp = Date.parse(order.createdAtIso || order.createdAt || "");
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function getOrderDateLabel(order) {
+  const timestamp = getOrderTimestamp(order);
+  if (!timestamp) return order.createdAt || "Order placed";
+  return new Date(timestamp).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function ProfilePanelContent({ userSession }) {
   const router = useRouter();
   const orders = useSelector((state) => state.admin.orders);
@@ -94,13 +116,26 @@ function ProfilePanelContent({ userSession }) {
 
   const userOrders = useMemo(() => {
     const userEmail = String(userSession.email || "").trim().toLowerCase();
-    return orders.filter(
-      (order) =>
-        (order.userId && order.userId === userSession.id) ||
-        (order.customerEmail &&
-          String(order.customerEmail).trim().toLowerCase() === userEmail),
-    );
+    return orders
+      .filter(
+        (order) =>
+          (order.userId && order.userId === userSession.id) ||
+          (order.customerEmail &&
+            String(order.customerEmail).trim().toLowerCase() === userEmail),
+      )
+      .sort((a, b) => getOrderTimestamp(b) - getOrderTimestamp(a));
   }, [orders, userSession.email, userSession.id]);
+
+  const totalSpent = userOrders.reduce(
+    (total, order) => total + (Number(order.total) || 0),
+    0,
+  );
+  const completedOrders = userOrders.filter(
+    (order) => (order.status || "Pending") === "Completed",
+  ).length;
+  const activeOrders = userOrders.filter((order) =>
+    ["Pending", "Preparing", "Ready"].includes(order.status || "Pending"),
+  ).length;
 
   function handleSaveProfile(event) {
     event.preventDefault();
@@ -165,114 +200,139 @@ function ProfilePanelContent({ userSession }) {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/coffee"
-            className="inline-flex items-center gap-2 text-sm text-[#B9A795] transition hover:text-[#DE9E57]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Browse coffee menu
-          </Link>
+    <main className="relative min-h-[70vh] overflow-hidden py-10 sm:py-14">
+      <div className="pointer-events-none absolute right-[-8rem] top-[-8rem] h-80 w-80 rounded-full bg-[#DE9E57]/10 blur-[120px]" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/coffee"
+          className="inline-flex items-center gap-2 text-sm text-[#B9A795] transition hover:text-[#DE9E57]"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Browse coffee menu
+        </Link>
 
-          <div className="mt-6 flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#DE9E57]/30 bg-[#DE9E57]/15 font-serif text-xl font-semibold text-[#DE9E57]">
-              {getInitials(userSession.name, userSession.email)}
+        <section className="mt-6 grid gap-5 lg:grid-cols-[1.55fr_0.75fr]">
+          <div className="relative overflow-hidden rounded-[28px] border border-[#DE9E57]/20 bg-[linear-gradient(135deg,#24170e_0%,#171009_55%,#21150d_100%)] p-6 shadow-2xl shadow-black/20 sm:p-8">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full border border-[#DE9E57]/10" />
+            <div className="pointer-events-none absolute -right-7 -top-11 h-36 w-36 rounded-full border border-[#DE9E57]/10" />
+
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-[#DE9E57]/50 bg-[#120B06] font-serif text-2xl font-semibold text-[#EAB978] shadow-[0_0_35px_rgba(222,158,87,0.12)] sm:h-24 sm:w-24">
+                  {getInitials(userSession.name, userSession.email)}
+                  <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-4 border-[#21150d] bg-[#DE9E57] text-[#120B06]">
+                    <Check size={12} strokeWidth={3} aria-hidden="true" />
+                  </span>
+                </div>
+                <div>
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#DE9E57]">
+                    <Crown size={14} aria-hidden="true" />
+                    Café Aura Member
+                  </p>
+                  <h1 className="mt-2 font-serif text-3xl font-medium text-white sm:text-4xl">
+                    {userSession.name || "Welcome back"}
+                  </h1>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#B9A795]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail size={13} className="text-[#DE9E57]" aria-hidden="true" />
+                      {userSession.email}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar size={13} className="text-[#DE9E57]" aria-hidden="true" />
+                      {formatJoinedDate(userSession.createdAt)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/10 bg-black/10 px-4 py-2 text-xs font-medium text-[#E8D8C7] transition hover:border-red-400/40 hover:text-red-300"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                Sign out
+              </button>
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#DE9E57]">
-                Member Profile
+          </div>
+
+          <aside className="relative overflow-hidden rounded-[28px] border border-[#E0B06E]/25 bg-[linear-gradient(145deg,#DDAF70_0%,#C69052_100%)] p-6 text-[#1A1008] shadow-2xl shadow-black/20">
+            <div className="absolute -right-9 -top-9 h-32 w-32 rounded-full border border-[#201308]/10" />
+            <div className="relative">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em]">
+                  <Star size={15} fill="currentColor" aria-hidden="true" />
+                  Gold Member
+                </span>
+                <Coffee size={28} strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <p className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] opacity-70">
+                Lifetime coffee spend
               </p>
-              <h1 className="mt-1 font-serif text-2xl font-medium text-[#F5EBE1] sm:text-3xl">
-                {userSession.name || "Café Aura Member"}
-              </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#9A8978]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail size={13} className="text-[#DE9E57]" aria-hidden="true" />
-                  {userSession.email}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar size={13} className="text-[#DE9E57]" aria-hidden="true" />
-                  {formatJoinedDate(userSession.createdAt)}
-                </span>
+              <p className="mt-1 font-serif text-4xl font-semibold">
+                {currency.format(totalSpent)}
+              </p>
+              <div className="mt-6">
+                <div className="mb-2 flex justify-between text-xs font-semibold">
+                  <span>{completedOrders} completed</span>
+                  <span>{activeOrders} active</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#1A1008]/15">
+                  <div
+                    className="h-full rounded-full bg-[#1A1008]"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (completedOrders / Math.max(1, completedOrders + activeOrders)) * 100,
+                      )}%`,
+                    }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          </aside>
+        </section>
 
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#1B110A] px-4 py-2 text-xs font-medium text-[#E8D8C7] transition hover:border-red-400/40 hover:text-red-300"
-        >
-          <LogOut size={14} aria-hidden="true" />
-          Sign out
-        </button>
-      </div>
-
-      {/* Quick Summary Cards */}
-      <section
-        aria-label="Account summary"
-        className="mt-8 grid gap-4 sm:grid-cols-3"
-      >
-        <article className="rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm text-[#B9A795]">My orders</p>
-              <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">
-                {userOrders.length}
-              </p>
-              <p className="mt-1 text-xs text-[#9A8978]">
-                Saved order history in browser
-              </p>
+        <section aria-label="Account summary" className="mt-5 grid gap-4 sm:grid-cols-3">
+          <article className="rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-[#B9A795]">My orders</p>
+                <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">{userOrders.length}</p>
+                <p className="mt-1 text-xs text-[#9A8978]">{activeOrders} currently in progress</p>
+              </div>
+              <span className="rounded-xl border border-[#DE9E57]/15 bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
+                <ShoppingBag size={20} aria-hidden="true" />
+              </span>
             </div>
-            <span className="rounded-xl bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
-              <ShoppingBag size={20} aria-hidden="true" />
-            </span>
-          </div>
-        </article>
+          </article>
 
-        <Link
-          href="/cart"
-          className="rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5 transition hover:border-[#DE9E57]/40"
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm text-[#B9A795]">Cart items</p>
-              <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">
-                {cartCount}
-              </p>
-              <p className="mt-1 text-xs text-[#DE9E57]">
-                Go to shopping cart →
-              </p>
+          <Link href="/cart" className="group rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5 transition hover:border-[#DE9E57]/40">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-[#B9A795]">Cart items</p>
+                <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">{cartCount}</p>
+                <p className="mt-1 text-xs text-[#DE9E57]">Continue shopping →</p>
+              </div>
+              <span className="rounded-xl border border-[#DE9E57]/15 bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
+                <Coffee size={20} aria-hidden="true" />
+              </span>
             </div>
-            <span className="rounded-xl bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
-              <Coffee size={20} aria-hidden="true" />
-            </span>
-          </div>
-        </Link>
+          </Link>
 
-        <Link
-          href="/wishlist"
-          className="rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5 transition hover:border-[#DE9E57]/40"
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm text-[#B9A795]">Wishlist</p>
-              <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">
-                {wishlistCount}
-              </p>
-              <p className="mt-1 text-xs text-[#DE9E57]">
-                View saved favorites →
-              </p>
+          <Link href="/wishlist" className="group rounded-2xl border border-white/[0.08] bg-[#1B110A] p-5 transition hover:border-[#DE9E57]/40">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-[#B9A795]">Wishlist</p>
+                <p className="mt-2 text-3xl font-semibold text-[#F5EBE1]">{wishlistCount}</p>
+                <p className="mt-1 text-xs text-[#DE9E57]">View saved favorites →</p>
+              </div>
+              <span className="rounded-xl border border-[#DE9E57]/15 bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
+                <Heart size={20} aria-hidden="true" />
+              </span>
             </div>
-            <span className="rounded-xl bg-[#DE9E57]/10 p-3 text-[#DE9E57]">
-              <Heart size={20} aria-hidden="true" />
-            </span>
-          </div>
-        </Link>
-      </section>
+          </Link>
+        </section>
 
       {/* Profile Details & Password */}
       <section className="mt-8 grid items-start gap-6 lg:grid-cols-12">
@@ -544,7 +604,7 @@ function ProfilePanelContent({ userSession }) {
               My order history
             </h2>
             <p className="mt-1 text-sm text-[#9A8978]">
-              Track the live status of orders placed while signed in.
+              Your recent orders, item details, and preparation progress.
             </p>
           </div>
           <Link
@@ -559,6 +619,9 @@ function ProfilePanelContent({ userSession }) {
           <div className="mt-5 rounded-xl border border-dashed border-white/10 p-8 text-center">
             <p className="text-sm text-[#B9A795]">
               You haven&apos;t placed any orders under this account yet.
+            </p>
+            <p className="mt-1 text-xs text-[#827365]">
+              Orders placed with {userSession.email} will appear here.
             </p>
             <Link
               href="/coffee"
@@ -576,54 +639,125 @@ function ProfilePanelContent({ userSession }) {
                 "border-white/10 bg-white/5 text-[#E8D8C7]";
               const isDineIn =
                 order.orderType === "Dine-in" || Boolean(order.tableNumber);
+              const progressIndex = ORDER_PROGRESS_STATUSES.indexOf(status);
+              const hasItems = Array.isArray(order.items) && order.items.length > 0;
 
               return (
                 <article
                   key={order.id}
-                  className="rounded-xl border border-white/[0.08] bg-[#120B06]/75 p-4"
+                  className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#120B06]/75"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#F5EBE1]">
-                        {order.id}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badgeClass}`}
-                      >
-                        {status}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#DE9E57]/20 bg-[#DE9E57]/10 px-2.5 py-0.5 text-[11px] text-[#DE9E57]">
+                  <div className="p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-sm font-semibold text-[#F5EBE1]">
+                            {order.id}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badgeClass}`}
+                          >
+                            {status}
+                          </span>
+                        </div>
+                        <span className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#9A8978]">
+                          <Calendar size={12} aria-hidden="true" />
+                          {getOrderDateLabel(order)}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DE9E57]/20 bg-[#DE9E57]/10 px-3 py-1 text-[11px] text-[#DE9E57]">
                         {isDineIn ? (
-                          <MapPin size={11} aria-hidden="true" />
+                          <MapPin size={12} aria-hidden="true" />
                         ) : (
-                          <Truck size={11} aria-hidden="true" />
+                          <Truck size={12} aria-hidden="true" />
                         )}
                         {isDineIn
                           ? order.tableNumber || "Dine-in"
                           : "Delivery"}
                       </span>
                     </div>
-                    <span className="text-xs text-[#9A8978]">
-                      {order.createdAt}
-                    </span>
+
+                    {hasItems ? (
+                      <ul className="mt-4 space-y-2 border-t border-white/[0.06] pt-4">
+                        {order.items.map((item, index) => (
+                          <li
+                            key={`${order.id}-${item.id || index}`}
+                            className="flex items-start justify-between gap-3 text-sm"
+                          >
+                            <span className="min-w-0 text-[#D6C5B3]">
+                              <span className="mr-2 font-mono text-xs text-[#DE9E57]">
+                                {Number(item.quantity) || 1}x
+                              </span>
+                              {item.name || "Coffee"}
+                              {(item.size || item.grind) && (
+                                <span className="mt-0.5 block pl-7 text-xs text-[#8A7868]">
+                                  {[item.size, item.grind].filter(Boolean).join(" · ")}
+                                </span>
+                              )}
+                            </span>
+                            <span className="shrink-0 font-mono text-xs text-[#B9A795]">
+                              {currency.format(
+                                (Number(item.price) || 0) *
+                                  (Number(item.quantity) || 1),
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-4 border-t border-white/[0.06] pt-4 text-sm text-[#D6C5B3]">
+                        {order.itemsSummary || "Coffee order"}
+                      </p>
+                    )}
+
+                    <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
+                      <span className="text-xs text-[#9A8978]">Order total</span>
+                      <span className="font-mono text-base font-semibold text-[#DE9E57]">
+                        {currency.format(Number(order.total) || 0)}
+                      </span>
+                    </div>
                   </div>
 
-                  <p className="mt-3 text-sm text-[#D6C5B3]">
-                    {order.itemsSummary}
-                  </p>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 text-sm">
-                    <span className="text-xs text-[#9A8978]">Order total</span>
-                    <span className="font-mono font-semibold text-[#DE9E57]">
-                      {currency.format(Number(order.total) || 0)}
-                    </span>
-                  </div>
+                  {status === "Cancelled" ? (
+                    <div className="border-t border-red-400/10 bg-red-500/[0.04] px-4 py-3 text-xs text-red-300 sm:px-5">
+                      This order was cancelled.
+                    </div>
+                  ) : (
+                    <div
+                      aria-label={`Order progress: ${status}`}
+                      className="border-t border-white/[0.06] bg-white/[0.02] px-4 py-3 sm:px-5"
+                    >
+                      <div className="grid grid-cols-4 gap-2">
+                        {ORDER_PROGRESS_STATUSES.map((step, index) => {
+                          const isComplete =
+                            progressIndex >= 0 && index <= progressIndex;
+                          return (
+                            <div key={step} className="min-w-0">
+                              <div
+                                className={`mb-2 h-1 rounded-full ${
+                                  isComplete ? "bg-[#DE9E57]" : "bg-white/10"
+                                }`}
+                              />
+                              <span
+                                className={`block truncate text-[10px] ${
+                                  isComplete ? "text-[#DE9E57]" : "text-[#74675B]"
+                                }`}
+                              >
+                                {step}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             })}
           </div>
         )}
       </section>
+      </div>
     </main>
   );
 }

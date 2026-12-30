@@ -29,7 +29,9 @@ import {
   RotateCcw,
   Search,
   ShoppingBag,
+  Sparkles,
   Trash2,
+  TrendingUp,
   UserCircle,
   Users,
   X,
@@ -136,11 +138,11 @@ function StatCard({
   highlight = false,
   onClick,
 }) {
-  const className = `group w-full rounded-2xl border p-4 text-left transition ${
+  const className = `group w-full rounded-2xl border p-4 text-left transition duration-300 ${
     highlight
-      ? "border-[#DE9E57]/50 bg-[#DE9E57]/[0.1]"
-      : "border-white/[0.08] bg-[#1B110A]"
-  } ${onClick ? "hover:border-[#DE9E57]/40" : ""} ${focusRing}`;
+      ? "border-[#DE9E57]/50 bg-[linear-gradient(135deg,rgba(222,158,87,0.16),rgba(27,17,10,0.92))]"
+      : "border-white/[0.08] bg-[linear-gradient(145deg,#20140d,#191009)]"
+  } ${onClick ? "hover:-translate-y-0.5 hover:border-[#DE9E57]/40 hover:shadow-xl hover:shadow-black/10" : ""} ${focusRing}`;
 
   const body = (
     <>
@@ -650,10 +652,11 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.08] bg-[#150D07] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.08] bg-[linear-gradient(180deg,#1C1109,#120B07)] lg:flex">
         <div className="flex items-center gap-3 px-5 py-6">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#DE9E57] text-[#1B110A]">
-            <Coffee size={20} aria-hidden="true" />
+          <span className="relative grid h-11 w-11 place-items-center rounded-2xl border border-[#DE9E57]/30 bg-[linear-gradient(145deg,#DE9E57,#B97332)] text-[#1B110A] shadow-lg shadow-[#DE9E57]/10">
+            <Coffee size={21} aria-hidden="true" />
+            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-[#1C1109] bg-emerald-400" />
           </span>
 
           <div className="min-w-0">
@@ -678,7 +681,7 @@ export default function AdminPage() {
                 onClick={() => setActiveTab(id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${focusRing} ${
                   selected
-                    ? "bg-[#DE9E57]/15 text-[#F5EBE1]"
+                    ? "border border-[#DE9E57]/20 bg-[linear-gradient(90deg,rgba(222,158,87,0.18),rgba(222,158,87,0.05))] text-[#F5EBE1] shadow-lg shadow-black/10"
                     : "text-[#B9A795] hover:bg-white/[0.04] hover:text-[#F5EBE1]"
                 }`}
               >
@@ -756,35 +759,51 @@ export default function AdminPage() {
       <main className="px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:ml-64 lg:px-10 lg:pb-16 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           {/* Page header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              {activeTab === "orders" && (
-                <p className="mb-1 text-sm text-[#B9A795]">
-                  {getGreeting()}. Here is how the café is doing.
+          <section className="relative overflow-hidden rounded-[26px] border border-[#DE9E57]/15 bg-[linear-gradient(135deg,#23170e_0%,#181009_58%,#21150d_100%)] px-5 py-5 shadow-2xl shadow-black/10 sm:px-7 sm:py-6">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full border border-[#DE9E57]/10" />
+            <div className="pointer-events-none absolute -right-7 -top-11 h-32 w-32 rounded-full border border-[#DE9E57]/10" />
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                {activeTab === "orders" && (
+                  <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#DE9E57]">
+                    <Sparkles size={13} aria-hidden="true" />
+                    {getGreeting()}, Administrator
+                  </p>
+                )}
+                <h1 className="font-serif text-3xl font-medium text-[#F5EBE1] sm:text-4xl">
+                  {currentTab.title}
+                </h1>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#B9A795]">
+                  {currentTab.subtitle}
                 </p>
+                <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-black/10 px-3 py-1 text-[11px] text-[#9A8978]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Browser storage synced
+                </p>
+              </div>
+              {activeTab === "products" && (
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  className={`${primaryButton} self-start shadow-lg shadow-[#DE9E57]/10 sm:self-auto`}
+                >
+                  <Plus size={17} aria-hidden="true" />
+                  Add product
+                </button>
               )}
-              <h1 className="font-serif text-3xl font-medium text-[#F5EBE1] sm:text-4xl">
-                {currentTab.title}
-              </h1>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#9A8978]">
-                {currentTab.subtitle}
-              </p>
+              {activeTab === "orders" && (
+                <div className="hidden min-w-44 rounded-2xl border border-[#DE9E57]/20 bg-[#120B06]/45 p-4 sm:block">
+                  <div className="flex items-center gap-2 text-xs text-[#B9A795]">
+                    <TrendingUp size={14} className="text-[#DE9E57]" aria-hidden="true" />
+                    Active revenue
+                  </div>
+                  <p className="mt-2 font-serif text-2xl font-semibold text-[#EAB978]">
+                    {currency.format(activeRevenue)}
+                  </p>
+                </div>
+              )}
             </div>
-            {activeTab === "products" && (
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className={`${primaryButton} self-start sm:self-auto`}
-              >
-                <Plus size={17} aria-hidden="true" />
-                Add product
-              </button>
-            )}
-          </div>
-
-          <p className="mt-3 text-xs text-[#7F6F60]">
-            Everything is saved in this browser only.
-          </p>
+          </section>
 
           {/* Orders overview */}
           {activeTab === "orders" && (
@@ -1209,7 +1228,7 @@ export default function AdminPage() {
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Admin sections"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-white/[0.08] bg-[#150D07]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#DE9E57]/10 bg-[#150D07]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_rgba(0,0,0,0.25)] backdrop-blur-xl lg:hidden"
       >
         {TABS.map(({ id, label, icon: Icon }) => {
           const selected = activeTab === id;

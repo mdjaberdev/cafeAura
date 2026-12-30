@@ -51,6 +51,7 @@ function CheckoutContent() {
   const [orderType, setOrderType] = useState(null);
   const [customer, setCustomer] = useState({
     name: "",
+    email: userSession?.email || "",
     phone: "",
     address: "",
     city: "",
@@ -100,6 +101,13 @@ function CheckoutContent() {
       nextErrors.name = "Enter your name.";
     }
 
+    const customerEmail = userSession?.email || customer.email.trim();
+    if (!customerEmail) {
+      nextErrors.email = "Enter your email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      nextErrors.email = "Enter a valid email address.";
+    }
+
     const phoneDigits = customer.phone.replace(/\D/g, "");
     if (!phoneDigits) {
       nextErrors.phone = "Enter your phone number.";
@@ -131,7 +139,7 @@ function CheckoutContent() {
     const orderPayload = {
       id: orderId,
       userId: userSession?.id || "",
-      customerEmail: userSession?.email || "",
+      customerEmail: customerEmail.toLowerCase(),
       orderType: resolvedOrderType,
       customerName: customer.name.trim(),
       phone: customer.phone.trim(),
@@ -355,6 +363,7 @@ function CheckoutContent() {
                           setCustomer((current) => ({
                             ...current,
                             name: userSession.name || current.name,
+                            email: userSession.email || current.email,
                             phone: userSession.phone || current.phone,
                             address: userSession.address || current.address,
                             city: userSession.city || current.city,
@@ -390,6 +399,31 @@ function CheckoutContent() {
                       className={inputClass}
                     />
                     {renderError("name")}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="customer-email"
+                      className="mb-1.5 block text-xs font-medium text-[#C4B5A5]"
+                    >
+                      Email address
+                    </label>
+                    <input
+                      id="customer-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={userSession?.email || customer.email}
+                      onChange={updateCustomer}
+                      readOnly={Boolean(userSession)}
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? "email-error" : undefined}
+                      placeholder="you@example.com"
+                      className={`${inputClass} ${
+                        userSession ? "cursor-not-allowed opacity-70" : ""
+                      }`}
+                    />
+                    {renderError("email")}
                   </div>
 
                   <div>
