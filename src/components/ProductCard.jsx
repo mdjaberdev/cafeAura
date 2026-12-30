@@ -1,10 +1,11 @@
 "use client";
 
-import React, { memo, useState, useCallback, useMemo, useEffect, useRef } from "react";
+import React, { memo, useState, useCallback, useMemo, useEffect, useId, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Fraunces, Instrument_Sans } from "next/font/google";
 import { Star, Heart, Plus, Check, Trash2 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "@/redux/features/cart/cartSlice";
 import {
@@ -73,28 +74,94 @@ function RoastGauge({ level = 3, label }) {
 }
 
 function WishlistButton({ active, name, onClick, variant = "overlay", style, className = "" }) {
+  const clipId = `wishlist-heart-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const shouldReduceMotion = useReducedMotion();
+  const waveAnimation = {
+    x: shouldReduceMotion ? 0 : active ? [0, 0.8, -0.8, 0] : [0, 0.35, -0.35, 0],
+    y: active ? -12 : 11,
+  };
+  const waveTransition = shouldReduceMotion
+    ? { duration: 0 }
+    : {
+        x: {
+          duration: active ? 1.5 : 2.4,
+          ease: "easeInOut",
+          repeat: Infinity,
+        },
+        y: { type: "spring", stiffness: 170, damping: 20 },
+      };
+  const heartMotion = shouldReduceMotion
+    ? { scale: 1 }
+    : active
+      ? { scale: [1, 1.14, 0.98, 1] }
+      : { scale: 1 };
   const surface =
     variant === "ghost"
-      ? "border border-transparent bg-transparent hover:border-[#EAD7B9]/15 hover:bg-[#EAD7B9]/10"
-      : "border border-[#EAD7B9]/20 bg-[#120B06]/85 backdrop-blur-md hover:border-[#DE9E57]/55 hover:bg-[#120B06]";
+      ? "border border-[#EAD7B9]/20 bg-[#241306]/90 hover:border-[#DE9E57]/60"
+      : "border border-[#EAD7B9]/25 bg-[#241306]/90 backdrop-blur-md hover:border-[#DE9E57]/70";
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
       style={style}
       aria-pressed={active}
       aria-label={active ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
       title={active ? "Saved in wishlist" : "Save to wishlist"}
-      className={`z-30 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DE9E57] ${surface} ${className}`}
+      initial={false}
+      animate={heartMotion}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : {
+              scale: {
+                type: "tween",
+                duration: 0.42,
+                ease: "easeOut",
+                times: [0, 0.48, 0.75, 1],
+              },
+            }
+      }
+      whileTap={shouldReduceMotion ? undefined : { scale: 0.9 }}
+      className={`relative z-30 grid h-9 w-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DE9E57] ${surface} ${className}`}
     >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 36 36"
+        className="absolute inset-0 h-full w-full"
+      >
+        <defs>
+          <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+            <circle cx="18" cy="18" r="16.5" />
+          </clipPath>
+        </defs>
+        <motion.path
+          d="M-4 23 C2 19 7 25 13 21 C19 17 24 23 29 19 C33 17 38 21 40 18 V40 H-4 Z"
+          clipPath={`url(#${clipId})`}
+          fill="#D99442"
+          initial={false}
+          animate={waveAnimation}
+          transition={waveTransition}
+        />
+        <motion.path
+          d="M-4 23 C2 19 7 25 13 21 C19 17 24 23 29 19 C33 17 38 21 40 18"
+          clipPath={`url(#${clipId})`}
+          fill="none"
+          stroke="#F4C77E"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          initial={false}
+          animate={{ ...waveAnimation, opacity: active ? 0.9 : 0.75 }}
+          transition={waveTransition}
+        />
+      </svg>
       <Heart
-        aria-hidden
-        className={`h-4 w-4 transition-colors ${
-          active ? "fill-[#DE9E57] text-[#DE9E57]" : "text-[#EAD7B9]"
+        aria-hidden="true"
+        className={`relative z-10 h-4 w-4 transition-colors duration-300 ${
+          active ? "fill-[#241306] text-[#241306]" : "fill-none text-[#F5EBDD]"
         }`}
       />
-    </button>
+    </motion.button>
   );
 }
 
